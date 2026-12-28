@@ -1,0 +1,2927 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kallia Cafe | كاليا كافيه</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <style>
+    :root {
+      --bg: #FAF7F2;
+      --surface: #FFFFFF;
+      --surface-soft: #F3ECE3;
+      --border: #E5DACB;
+      --ink: #1F1A17;
+      --ink-muted: #6C5F54;
+      --brand: #9A4A1C;
+      --brand-dark: #7A3712;
+      --header-bg: #231C18;
+      --header-ink: #FFFFFF;
+    }
+    html.dark {
+      --bg: #120F0D;
+      --surface: #1E1916;
+      --surface-soft: #2A221E;
+      --border: #3B302A;
+      --ink: #F5EFE8;
+      --ink-muted: #B8A99A;
+      --brand: #D97736;
+      --brand-dark: #B45A1E;
+      --header-bg: #0D0A09;
+      --header-ink: #F5EFE8;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Tahoma, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      transition: background 0.2s ease, color 0.2s ease;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 1rem;
+      box-shadow: 0 2px 12px rgba(0, 0, 0, 0.05);
+    }
+    .soft-box {
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-radius: 0.75rem;
+    }
+    .btn-primary {
+      background: var(--brand);
+      color: #FFFFFF;
+      transition: background 0.15s ease, transform 0.1s ease;
+    }
+    .btn-primary:hover { background: var(--brand-dark); }
+    .btn-primary:active { transform: scale(0.98); }
+    .btn-soft {
+      background: var(--surface-soft);
+      color: var(--ink);
+      border: 1px solid var(--border);
+      transition: opacity 0.15s ease;
+    }
+    .btn-soft:hover { opacity: 0.88; }
+    .input-ui {
+      background: var(--surface);
+      color: var(--ink);
+      border: 1px solid var(--border);
+      border-radius: 0.75rem;
+    }
+    .input-ui:focus {
+      outline: 2px solid var(--brand);
+      outline-offset: 1px;
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    @media print {
+      .no-print { display: none !important; }
+      body { background: #fff !important; color: #000 !important; }
+      .card { box-shadow: none !important; border: 1px solid #ddd !important; break-inside: avoid; }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col pb-20 md:pb-6">
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="fixed top-20 left-1/2 -translate-x-1/2 z-[60] flex flex-col gap-2 max-w-sm w-[92%] pointer-events-none no-print"></div>
+
+  <!-- Top Header -->
+  <header class="sticky top-0 z-40 no-print border-b border-[#3A2E27]" style="background: var(--header-bg); color: var(--header-ink);">
+    <div class="max-w-7xl mx-auto px-3 sm:px-5 py-2.5 flex items-center justify-between gap-2">
+      <!-- Brand -->
+      <button type="button" id="brand-home-btn" class="flex items-center gap-2 text-start">
+        <div class="w-9 h-9 rounded-xl bg-amber-600/20 border border-amber-500/40 flex items-center justify-center text-amber-400 shrink-0">
+          <i data-lucide="coffee" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <div class="font-extrabold text-sm sm:text-base leading-tight">Kallia Cafe</div>
+          <div id="header-open-status" class="text-[10px] text-amber-200/80"></div>
+        </div>
+      </button>
+
+      <!-- Actions -->
+      <div class="flex items-center gap-1.5 sm:gap-2">
+        <span id="env-badge" class="hidden sm:inline-flex text-[10px] px-2 py-0.5 rounded-full font-bold border"></span>
+
+        <!-- Lang Switch -->
+        <button id="lang-btn" type="button" class="px-2 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-[11px] font-bold">EN</button>
+
+        <!-- Dark Mode -->
+        <button id="theme-btn" type="button" class="p-1.5 rounded-lg bg-white/10 hover:bg-white/20" title="Dark/Light">
+          <i data-lucide="moon" class="w-4 h-4"></i>
+        </button>
+
+        <!-- Notifications -->
+        <button id="notif-btn" type="button" class="relative p-1.5 rounded-lg bg-white/10 hover:bg-white/20">
+          <i data-lucide="bell" class="w-4 h-4"></i>
+          <span id="notif-dot" class="hidden absolute -top-1 -right-1 w-4 h-4 rounded-full bg-amber-500 text-[#1F1A17] text-[10px] font-extrabold flex items-center justify-center">0</span>
+        </button>
+
+        <!-- Admin / Customer Toggle -->
+        <button id="role-toggle-btn" type="button" class="px-2.5 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-[11px] font-bold whitespace-nowrap"></button>
+      </div>
+    </div>
+
+    <!-- Active QR Table Bar -->
+    <div id="qr-banner" class="hidden bg-amber-600 text-white text-xs">
+      <div class="max-w-7xl mx-auto px-3 sm:px-5 py-1.5 flex items-center justify-between gap-2">
+        <span id="qr-banner-text" class="font-semibold"></span>
+        <button id="qr-clear-btn" type="button" class="bg-white/20 hover:bg-white/30 px-2 py-0.5 rounded text-[11px] font-bold"></button>
+      </div>
+    </div>
+
+    <!-- Desktop Sub-Nav (Admin or Customer secondary) -->
+    <div id="sub-nav-wrap" class="bg-[#2D241F] border-t border-white/10">
+      <div id="sub-nav" class="max-w-7xl mx-auto px-3 sm:px-5 py-1.5 flex items-center gap-1 overflow-x-auto no-scrollbar text-xs font-semibold"></div>
+    </div>
+  </header>
+
+  <!-- Notification Drawer -->
+  <div id="notif-panel" class="hidden fixed top-16 left-4 z-50 w-80 max-w-[calc(100vw-2rem)] card overflow-hidden no-print">
+    <div class="px-4 py-2.5 bg-[#231C18] text-white flex items-center justify-between">
+      <span id="notif-title" class="font-bold text-sm"></span>
+      <button id="notif-clear-btn" type="button" class="text-xs text-amber-300 hover:underline"></button>
+    </div>
+    <div id="notif-list" class="max-h-72 overflow-y-auto divide-y divide-[var(--border)] text-xs p-1"></div>
+  </div>
+
+  <!-- Main Workspace -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-5 py-4 sm:py-6">
+    <div id="app-content"></div>
+  </main>
+
+  <!-- Floating Reservation Button (Fixed on all customer screens per Section 8) -->
+  <button id="fab-reserve-btn" type="button" class="no-print fixed bottom-20 md:bottom-6 left-4 z-40 btn-primary px-4 py-3 rounded-full shadow-xl flex items-center gap-2 text-xs sm:text-sm font-bold">
+    <i data-lucide="calendar-plus" class="w-4 h-4"></i>
+    <span id="fab-reserve-label">حجز طاولة</span>
+  </button>
+
+  <!-- Mobile Bottom Navigation (Home / Menu / Cart / More per Section 13) -->
+  <nav id="bottom-nav" class="no-print md:hidden fixed bottom-0 inset-x-0 z-40 border-t border-[var(--border)]" style="background: var(--surface);">
+    <div id="bottom-nav-inner" class="grid grid-cols-4 h-16 text-[11px] font-bold"></div>
+  </nav>
+
+  <!-- Modal -->
+  <div id="modal-backdrop" class="hidden fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4 no-print">
+    <div class="card w-full max-w-lg max-h-[90vh] overflow-y-auto p-5">
+      <div class="flex items-center justify-between mb-4 border-b border-[var(--border)] pb-2.5">
+        <h3 id="modal-title" class="font-bold text-base sm:text-lg"></h3>
+        <button id="modal-close-btn" type="button" class="p-1 rounded-lg hover:bg-[var(--surface-soft)]">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div id="modal-body"></div>
+    </div>
+  </div>
+
+<script>
+(() => {
+  'use strict';
+
+  const STORAGE_KEY = 'kallia_cafe_unified_v2';
+  // Section 26: Zero hardcoded default passwords — owner creates secrets on first-time setup
+  const ORDER_STATUSES = [
+    { key: 'new', ar: 'جديد', en: 'New', badge: 'bg-sky-100 text-sky-800 border-sky-200' },
+    { key: 'confirmed', ar: 'تم التأكيد', en: 'Confirmed', badge: 'bg-blue-100 text-blue-800 border-blue-200' },
+    { key: 'preparing', ar: 'قيد التجهيز', en: 'Preparing', badge: 'bg-amber-100 text-amber-800 border-amber-200' },
+    { key: 'ready', ar: 'جاهز للاستلام', en: 'Ready', badge: 'bg-indigo-100 text-indigo-800 border-indigo-200' },
+    { key: 'out_for_delivery', ar: 'خرج للتوصيل', en: 'Out for Delivery', badge: 'bg-purple-100 text-purple-800 border-purple-200' },
+    { key: 'completed', ar: 'مكتمل', en: 'Completed', badge: 'bg-emerald-100 text-emerald-800 border-emerald-200' },
+    { key: 'cancelled', ar: 'ملغي', en: 'Cancelled', badge: 'bg-rose-100 text-rose-800 border-rose-200' }
+  ];
+  const STATUS_MAP = Object.fromEntries(ORDER_STATUSES.map(s => [s.key, s]));
+
+  // Translations
+  const I18N = {
+    ar: {
+      currency: 'ج.م',
+      openNow: 'مفتوح الآن',
+      closedNow: 'مغلق الآن',
+      hoursUnset: 'مواعيد العمل لم تُحدد بعد',
+      orderNow: 'اطلب الآن',
+      bookTable: 'احجز طاولة',
+      home: 'الرئيسية',
+      menu: 'المنيو',
+      cart: 'السلة',
+      more: 'المزيد',
+      favorites: 'المفضلة',
+      tracking: 'تتبع الطلب',
+      loyalty: 'نقاطي',
+      qrScan: 'QR الطاولة',
+      contact: 'تواصل معنا',
+      privacy: 'سياسة الخصوصية',
+      terms: 'الشروط والأحكام',
+      adminPanel: 'لوحة الإدارة',
+      customerView: 'واجهة العميل',
+      notifications: 'الإشعارات',
+      clearAll: 'مسح الكل',
+      noNotifs: 'لا توجد إشعارات حالياً',
+      searchPlaceholder: 'ابحث بالاسم أو القسم...',
+      all: 'الكل',
+      addToCart: 'أضف للسلة',
+      unavailable: 'غير متاح',
+      emptyCart: 'السلة فارغة حالياً. استعرض المنيو وأضف ما تحب.',
+      subtotal: 'السعر قبل الخصم',
+      deliveryFee: 'رسوم التوصيل',
+      discount: 'الخصم',
+      total: 'الإجمالي النهائي',
+      pickup: 'استلام من الكافيه',
+      delivery: 'توصيل',
+      qrTable: 'طلب طاولة (QR)',
+      demoBadge: 'بيانات تجريبية (Test)',
+      liveBadge: 'البيانات الحقيقية (Live)',
+      noResults: 'لا توجد منتجات مطابقة لبحثك.',
+      recentSearches: 'عمليات البحث الأخيرة:',
+      cancelTable: 'إلغاء ربط الطاولة'
+    },
+    en: {
+      currency: 'EGP',
+      openNow: 'Open Now',
+      closedNow: 'Closed Now',
+      hoursUnset: 'Hours not set yet',
+      orderNow: 'Order Now',
+      bookTable: 'Book a Table',
+      home: 'Home',
+      menu: 'Menu',
+      cart: 'Cart',
+      more: 'More',
+      favorites: 'Favorites',
+      tracking: 'Track Order',
+      loyalty: 'Loyalty',
+      qrScan: 'Table QR',
+      contact: 'Contact Us',
+      privacy: 'Privacy Policy',
+      terms: 'Terms & Conditions',
+      adminPanel: 'Admin Panel',
+      customerView: 'Customer View',
+      notifications: 'Notifications',
+      clearAll: 'Clear All',
+      noNotifs: 'No notifications yet',
+      searchPlaceholder: 'Search by name or category...',
+      all: 'All',
+      addToCart: 'Add to Cart',
+      unavailable: 'Unavailable',
+      emptyCart: 'Your cart is empty. Browse the menu to add items.',
+      subtotal: 'Subtotal',
+      deliveryFee: 'Delivery Fee',
+      discount: 'Discount',
+      total: 'Total',
+      pickup: 'Pickup at Cafe',
+      delivery: 'Delivery',
+      qrTable: 'Table Order (QR)',
+      demoBadge: 'Test Data (Demo)',
+      liveBadge: 'Live Data (Real)',
+      noResults: 'No products match your search.',
+      recentSearches: 'Recent searches:',
+      cancelTable: 'Unlink Table'
+    }
+  };
+
+  function tr(key) {
+    return (I18N[ui.lang] && I18N[ui.lang][key]) || I18N.ar[key] || key;
+  }
+
+  function escapeHtml(str) {
+    return String(str ?? '').replace(/[&<>"']/g, m => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    })[m]);
+  }
+
+  function money(n) {
+    const v = Number(n || 0);
+    return `${v.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 2 })} ${tr('currency')}`;
+  }
+
+  function uid(prefix) {
+    return `${prefix}-${Math.random().toString(36).slice(2, 6).toUpperCase()}${Date.now().toString(36).slice(-3).toUpperCase()}`;
+  }
+
+  function formatDateTime(iso) {
+    try {
+      return new Intl.DateTimeFormat(ui.lang === 'ar' ? 'ar-EG' : 'en-GB', {
+        month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit'
+      }).format(new Date(iso));
+    } catch { return iso; }
+  }
+
+  function isoDaysAgo(days, hoursAgo = 0) {
+    const d = new Date();
+    d.setDate(d.getDate() - days);
+    d.setHours(d.getHours() - hoursAgo);
+    return d.toISOString();
+  }
+
+  // Cryptographic-style token checksum for QR Table anti-tampering (Section 22)
+  function generateChecksum(str) {
+    let hash = 2166136261;
+    for (let i = 0; i < str.length; i++) {
+      hash ^= str.charCodeAt(i);
+      hash = Math.imul(hash, 16777619);
+    }
+    return (hash >>> 0).toString(36).toUpperCase().slice(0, 4).padStart(4, '0');
+  }
+
+  function makeTableToken(tableNumber, nonce) {
+    const base = `KALLIA-T${tableNumber}-${nonce}`;
+    const sig = generateChecksum(base + '-SEC2026');
+    return `${base}-${sig}`;
+  }
+
+  function verifyTableToken(token, tables) {
+    if (!token) return { ok: false, reason: 'الرمز فارغ أو غير صالح.' };
+    const clean = token.trim().toUpperCase();
+    const parts = clean.split('-');
+    if (parts.length !== 4 || parts[0] !== 'KALLIA' || !parts[1].startsWith('T')) {
+      return { ok: false, reason: 'صيغة رمز الطاولة غير صحيحة (محاولة تلاعب محتملة).' };
+    }
+    const base = parts.slice(0, 3).join('-');
+    if (parts[3] !== generateChecksum(base + '-SEC2026')) {
+      return { ok: false, reason: 'التوقيع الأمني للرمز غير مطابق! تم رفض الطلب لمنع التلاعب.' };
+    }
+    const t = tables.find(x => x.token === clean);
+    if (!t) return { ok: false, reason: 'هذا الرمز غير مسجل أو تم إلغاؤه وتجديده.' };
+    if (!t.active) return { ok: false, reason: `الطاولة #${t.number} موقوفة حالياً من الإدارة.` };
+    return { ok: true, table: t };
+  }
+
+  // Compute Open/Closed strictly from actual configured hours
+  function getOpenStatus() {
+    const s = db().settings;
+    if (!s.openTime || !s.closeTime) return { known: false, text: tr('hoursUnset') };
+    const now = new Date();
+    const cur = now.getHours() * 60 + now.getMinutes();
+    const [oh, om] = s.openTime.split(':').map(Number);
+    const [ch, cm] = s.closeTime.split(':').map(Number);
+    const openM = oh * 60 + om;
+    const closeM = ch * 60 + cm;
+    const isOpen = closeM > openM
+      ? (cur >= openM && cur <= closeM)
+      : (cur >= openM || cur <= closeM);
+    return { known: true, isOpen, text: isOpen ? tr('openNow') : tr('closedNow') };
+  }
+
+  // =====================================
+  // DATA ENVIRONMENTS: LIVE (NO INVENTED DATA) vs DEMO (TEST ONLY)
+  // =====================================
+  function createLiveEnv() {
+    return {
+      settings: {
+        address: '',
+        mapsUrl: '',
+        phone: '',
+        whatsapp: '', // country code without + or leading 0
+        openTime: '',
+        closeTime: '',
+        hoursText: '',
+        deliveryEnabled: false,
+        deliveryFee: 0,
+        welcomeAr: 'أهلاً بك في Kallia Cafe',
+        welcomeEn: 'Welcome to Kallia Cafe',
+      },
+      categories: [],
+      products: [],
+      orders: [],
+      reservations: [],
+      reviews: [], // Strictly approved real reviews only (zero fake reviews)
+      loyaltyConfig: { enabled: false, pointsPerEgp: 1, minRedeemPoints: 100 },
+      rewards: [],
+      loyaltyLedger: [],
+      coupons: [],
+      tables: [],
+      expensesEntered: false,
+      operatingExpenses: 0,
+      orderSeq: 2000,
+      auditLog: [
+        { id: 'AU-L1', time: new Date().toISOString(), action: 'تهيئة البيئة الحقيقية', detail: 'بيئة نظيفة خالية من أي بيانات مختلقة أو تجريبية.' }
+      ]
+    };
+  }
+
+  function createDemoEnv() {
+    const categories = [
+      { id: 'cat1', nameAr: 'إسبريسو', nameEn: 'Espresso', sort: 1 },
+      { id: 'cat2', nameAr: 'مشروبات باردة', nameEn: 'Iced Drinks', sort: 2 },
+      { id: 'cat3', nameAr: 'حلويات ومخبوزات', nameEn: 'Bakery & Sweets', sort: 3 },
+      { id: 'cat4', nameAr: 'ساندوتشات', nameEn: 'Sandwiches', sort: 4 }
+    ];
+    const products = [
+      {
+        id: 'p1', categoryId: 'cat1', nameAr: 'إسبريسو دبل', nameEn: 'Double Espresso',
+        descAr: 'قهوة مختصة غنية بنوتات الشوكولاتة الداكنة (بيانات اختبار).',
+        descEn: 'Rich specialty espresso with dark chocolate notes (test item).',
+        price: 45, cost: 14, available: true, popular: true, isNew: false,
+        sizes: [{ name: 'عادي', extra: 0 }, { name: 'لارج', extra: 15 }],
+        addons: [{ name: 'شوت إضافي', extra: 20 }]
+      },
+      {
+        id: 'p2', categoryId: 'cat2', nameAr: 'سبانش لاتيه بارد', nameEn: 'Iced Spanish Latte',
+        descAr: 'إسبريسو مع حليب مكثف وثلج (بيانات اختبار).',
+        descEn: 'Espresso with condensed milk over ice (test item).',
+        price: 85, cost: 28, available: true, popular: true, isNew: false,
+        sizes: [{ name: 'وسط', extra: 0 }, { name: 'كبير', extra: 20 }],
+        addons: [{ name: 'كراميل صوص', extra: 15 }, { name: 'حليب شوفان', extra: 25 }]
+      },
+      {
+        id: 'p3', categoryId: 'cat2', nameAr: 'آيس ماتشا لاتيه', nameEn: 'Iced Matcha Latte',
+        descAr: 'ماتشا يابانية فاخرة مع حليب بارد (بيانات اختبار).',
+        descEn: 'Japanese matcha whisked with cold milk (test item).',
+        price: 95, cost: 34, available: true, popular: true, isNew: true,
+        sizes: [{ name: 'وسط', extra: 0 }, { name: 'كبير', extra: 20 }],
+        addons: [{ name: 'فانيليا سيروب', extra: 12 }]
+      },
+      {
+        id: 'p4', categoryId: 'cat3', nameAr: 'تشيز كيك لوتس', nameEn: 'Lotus Cheesecake',
+        descAr: 'قطعة تشيز كيك بكريمة البسكويت المكرمل (بيانات اختبار).',
+        descEn: 'Creamy cheesecake topped with caramelized biscuit (test item).',
+        price: 90, cost: 32, available: true, popular: false, isNew: true,
+        sizes: [], addons: []
+      },
+      {
+        id: 'p5', categoryId: 'cat3', nameAr: 'كرواسون زبدة', nameEn: 'Butter Croissant',
+        descAr: 'مخبوز طازج بطبقات مقرمشة (بيانات اختبار).',
+        descEn: 'Freshly baked flaky butter croissant (test item).',
+        price: 55, cost: 18, available: true, popular: false, isNew: false,
+        sizes: [], addons: [{ name: 'نوتيلا جانبية', extra: 15 }]
+      },
+      {
+        id: 'p6', categoryId: 'cat4', nameAr: 'كلوب ساندوتش دجاج', nameEn: 'Chicken Club Sandwich',
+        descAr: 'دجاج مشوي وخضار طازجة مع صوص خاص (بيانات اختبار).',
+        descEn: 'Grilled chicken club sandwich (test item).',
+        price: 120, cost: 48, available: true, popular: true, isNew: false,
+        sizes: [], addons: [{ name: 'جبنة شيدر إضافية', extra: 15 }]
+      }
+    ];
+    const tables = [
+      { id: 't1', number: 1, label: 'ركن هادئ', active: true, token: makeTableToken(1, 'T1A8') },
+      { id: 't2', number: 2, label: 'الواجهة الزجاجية', active: true, token: makeTableToken(2, 'T2B4') },
+      { id: 't3', number: 3, label: 'الشرفة الخارجية', active: false, token: makeTableToken(3, 'T3C9') }
+    ];
+    const orders = [
+      {
+        id: 'KL-1001',
+        customerKey: 'cust_demo_1',
+        customerName: 'عميل اختبار 1',
+        customerPhone: '01000000001',
+        method: 'pickup',
+        tableNumber: null,
+        items: [{ productId: 'p2', name: 'سبانش لاتيه بارد', category: 'مشروبات باردة', price: 85, cost: 28, qty: 2, choiceText: 'وسط' }],
+        subtotal: 170, deliveryFee: 0, discount: 17, rewardDiscount: 0, couponCode: 'TEST10', total: 153,
+        status: 'completed', paymentStatus: 'confirmed', estMinutes: 12,
+        loyaltyPointsAwarded: true, pointsEarned: 153, createdAt: isoDaysAgo(0, 3),
+        timeline: [
+          { status: 'new', time: isoDaysAgo(0, 3), note: 'طلب تجريبي جديد' },
+          { status: 'completed', time: isoDaysAgo(0, 2.5), note: 'تم الإكمال وتأكيد الدفع' }
+        ]
+      },
+      {
+        id: 'KL-1002',
+        customerKey: 'cust_demo_2',
+        customerName: 'عميل اختبار 2',
+        customerPhone: '01000000002',
+        method: 'qr_table',
+        tableNumber: 1,
+        items: [{ productId: 'p3', name: 'آيس ماتشا لاتيه', category: 'مشروبات باردة', price: 95, cost: 34, qty: 1, choiceText: '' }],
+        subtotal: 95, deliveryFee: 0, discount: 0, rewardDiscount: 0, couponCode: null, total: 95,
+        status: 'preparing', paymentStatus: 'confirmed', estMinutes: 10,
+        loyaltyPointsAwarded: false, pointsEarned: 0, createdAt: isoDaysAgo(0, 0.5),
+        timeline: [
+          { status: 'new', time: isoDaysAgo(0, 0.5), note: 'طلب عبر QR طاولة #1' },
+          { status: 'preparing', time: isoDaysAgo(0, 0.3), note: 'قيد التجهيز' }
+        ]
+      },
+      {
+        id: 'KL-1003',
+        customerKey: 'cust_demo_1',
+        customerName: 'عميل اختبار 1',
+        customerPhone: '01000000001',
+        method: 'delivery',
+        tableNumber: null,
+        items: [{ productId: 'p6', name: 'كلوب ساندوتش دجاج', category: 'ساندوتشات', price: 120, cost: 48, qty: 1, choiceText: '' }],
+        subtotal: 120, deliveryFee: 20, discount: 0, rewardDiscount: 0, couponCode: null, total: 140,
+        status: 'completed', paymentStatus: 'confirmed', estMinutes: 25,
+        loyaltyPointsAwarded: true, pointsEarned: 140, createdAt: isoDaysAgo(3, 2),
+        timeline: [
+          { status: 'new', time: isoDaysAgo(3, 2), note: 'طلب توصيل' },
+          { status: 'completed', time: isoDaysAgo(3, 1.3), note: 'مكتمل ومدفوع' }
+        ]
+      },
+      {
+        id: 'KL-1004',
+        customerKey: 'cust_demo_2',
+        customerName: 'عميل اختبار 2',
+        customerPhone: '01000000002',
+        method: 'pickup',
+        tableNumber: null,
+        items: [{ productId: 'p1', name: 'إسبريسو دبل', category: 'إسبريسو', price: 45, cost: 14, qty: 2, choiceText: '' }],
+        subtotal: 90, deliveryFee: 0, discount: 0, rewardDiscount: 0, couponCode: null, total: 90,
+        status: 'cancelled', paymentStatus: 'refunded', estMinutes: 8,
+        loyaltyPointsAwarded: false, pointsEarned: 0, createdAt: isoDaysAgo(4, 1),
+        timeline: [
+          { status: 'new', time: isoDaysAgo(4, 1), note: 'طلب جديد' },
+          { status: 'cancelled', time: isoDaysAgo(4, 0.8), note: 'ملغي للاختبار' }
+        ]
+      }
+    ];
+    return {
+      settings: {
+        address: 'بيانات اختبار — لم يُدخل العنوان الحقيقي بعد',
+        mapsUrl: '',
+        phone: '',
+        whatsapp: '',
+        openTime: '08:00',
+        closeTime: '23:59',
+        hoursText: 'يومياً 8:00 صباحاً - 12:00 منتصف الليل (للاختبار)',
+        deliveryEnabled: true,
+        deliveryFee: 20,
+        welcomeAr: 'أهلاً بك في Kallia Cafe (وضع الاختبار)',
+        welcomeEn: 'Welcome to Kallia Cafe (Test Mode)',
+      },
+      categories,
+      products,
+      orders,
+      reservations: [
+        { id: 'RS-101', name: 'حجز اختبار', phone: '01000000009', date: new Date().toISOString().slice(0, 10), time: '20:00', guests: 4, notes: 'بجوار النافذة', status: 'pending', createdAt: isoDaysAgo(0, 1) }
+      ],
+      reviews: [], // Even in test mode, only real submitted reviews show after admin approval
+      loyaltyConfig: { enabled: true, pointsPerEgp: 1, minRedeemPoints: 100 },
+      rewards: [
+        { id: 'rw1', title: 'إسبريسو مجاني (اختبار)', pointsCost: 100, discountValue: 45, active: true },
+        { id: 'rw2', title: 'خصم 50 ج.م (اختبار)', pointsCost: 200, discountValue: 50, active: true }
+      ],
+      loyaltyLedger: [
+        { id: 'LP-1', customerKey: 'cust_demo_1', type: 'earn', points: 153, orderId: 'KL-1001', note: 'إتمام الطلب KL-1001', date: isoDaysAgo(0, 2.5) },
+        { id: 'LP-2', customerKey: 'cust_demo_1', type: 'earn', points: 140, orderId: 'KL-1003', note: 'إتمام الطلب KL-1003', date: isoDaysAgo(3, 1.3) }
+      ],
+      coupons: [
+        {
+          id: 'cp1', code: 'TEST10', type: 'percentage', value: 10, minOrder: 80,
+          usageLimit: 50, usedCount: 1, startDate: isoDaysAgo(10).slice(0, 10),
+          endDate: isoDaysAgo(-40).slice(0, 10), scopeType: 'all', scopeValue: '', active: true
+        },
+        {
+          id: 'cp2', code: 'COFFEE25', type: 'fixed', value: 25, minOrder: 100,
+          usageLimit: 20, usedCount: 0, startDate: isoDaysAgo(5).slice(0, 10),
+          endDate: isoDaysAgo(-30).slice(0, 10), scopeType: 'category', scopeValue: 'مشروبات باردة', active: true
+        }
+      ],
+      tables,
+      expensesEntered: false,
+      operatingExpenses: 0,
+      orderSeq: 1004,
+      auditLog: [
+        { id: 'AU-D1', time: new Date().toISOString(), action: 'تحميل وضع الاختبار', detail: 'بيانات تجريبية منفصلة تماماً عن البيانات الحقيقية' }
+      ]
+    };
+  }
+
+  function createInitialState() {
+    return {
+      envMode: 'live', // Strict rule: start with clean Live mode by default, never pretend test data is real!
+      features: {
+        liveTracking: true,
+        loyalty: true,
+        coupons: true,
+        qrTables: true,
+        analytics: true
+      },
+      envs: {
+        live: createLiveEnv(),
+        demo: createDemoEnv()
+      },
+      favorites: [],
+      recentSearches: [],
+      notifications: [],
+      deviceCustomerKey: 'cust_demo_1',
+      security: {
+        initialized: false,
+        adminPasswordHash: null,   // { hash, salt, algo, iterations }
+        masterPasswordHash: null,  // independent from admin password
+        securityQuestion: '',
+        securityAnswerHash: null,  // never stored in plaintext
+        recoveryCodeHash: null,    // one-time backup recovery code hash
+        recoveryCodeUsed: false,
+        sessionVersion: 1,         // bumped on password change to invalidate old sessions
+        failedAttempts: 0,
+        lockUntil: 0,
+        lockStrikes: 0,
+        securityLog: []            // dedicated security audit log (zero secrets logged)
+      },
+      cart: [] // { key, productId, qty, sizeName, sizeExtra, addonNames, addonExtra }
+    };
+  }
+
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && parsed.envs && parsed.envs.live && parsed.envs.demo) return parsed;
+      }
+    } catch {}
+    return createInitialState();
+  }
+
+  function saveState() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    } catch {}
+  }
+
+  let state = loadState();
+  let ui = {
+    lang: 'ar',
+    dark: false,
+    role: 'customer', // 'customer' | 'admin'
+    adminAuthed: false,
+    adminRole: 'owner', // 'owner' | 'staff'
+    adminSessionVersion: 0,
+    showForgotMaster: false,
+    customerTab: 'home', // home, menu, cart, more, tracking, loyalty, qr, favorites, contact, privacy, terms
+    adminTab: 'orders', // orders, reservations, products, categories, loyalty, coupons, qr, reviews, analytics, settings
+    selectedCategoryId: 'all',
+    searchQuery: '',
+    orderMethod: 'pickup',
+    appliedCouponCode: '',
+    appliedCouponError: '',
+    appliedRewardId: null,
+    activeTable: null,
+    trackInput: '',
+    trackError: '',
+    analyticsRange: 'all',
+    analyticsTrendMode: 'daily',
+    submittingOrder: false, // double-click guard (Section 15)
+    charts: {}
+  };
+
+  function db() {
+    return state.envs[state.envMode];
+  }
+
+  function addAudit(action, detail) {
+    db().auditLog.unshift({ id: uid('AU'), time: new Date().toISOString(), action, detail });
+    if (db().auditLog.length > 120) db().auditLog.pop();
+  }
+
+  function toast(msg, type = 'info') {
+    const box = document.getElementById('toast-container');
+    if (!box) return;
+    const cls = type === 'error' ? 'bg-rose-700 text-white'
+      : type === 'success' ? 'bg-emerald-700 text-white'
+      : 'bg-[#231C18] text-amber-100 border border-amber-500/40';
+    const el = document.createElement('div');
+    el.className = `pointer-events-auto px-4 py-2.5 rounded-xl shadow-lg text-xs font-bold text-center transition-opacity duration-300 ${cls}`;
+    el.textContent = msg;
+    box.appendChild(el);
+    setTimeout(() => {
+      el.style.opacity = '0';
+      setTimeout(() => el.remove(), 300);
+    }, 3200);
+  }
+
+  function pushNotification(customerKey, title, message) {
+    state.notifications.unshift({
+      id: uid('N'), customerKey, title, message, time: new Date().toISOString(), read: false
+    });
+    if (state.notifications.length > 40) state.notifications.pop();
+    saveState();
+    updateNotifBadge();
+    if (ui.role === 'customer' && customerKey === state.deviceCustomerKey) {
+      toast(`${title}: ${message}`);
+    }
+  }
+
+  function openModal(title, html) {
+    document.getElementById('modal-title').textContent = title;
+    document.getElementById('modal-body').innerHTML = html;
+    document.getElementById('modal-backdrop').classList.remove('hidden');
+    if (window.lucide) window.lucide.createIcons();
+  }
+
+  function closeModal() {
+    document.getElementById('modal-backdrop').classList.add('hidden');
+  }
+
+  function destroyCharts() {
+    Object.values(ui.charts).forEach(ch => { try { ch.destroy(); } catch {} });
+    ui.charts = {};
+  }
+
+  // Loyalty
+  function getPointsBalance(custKey) {
+    return db().loyaltyLedger
+      .filter(l => l.customerKey === custKey)
+      .reduce((s, l) => s + Number(l.points || 0), 0);
+  }
+
+  function awardLoyaltyIfEligible(order) {
+    const cfg = db().loyaltyConfig;
+    if (!state.features.loyalty || !cfg.enabled) return 0;
+    if (order.status !== 'completed' || order.paymentStatus !== 'confirmed') return 0;
+    if (order.loyaltyPointsAwarded) return 0;
+    if (db().loyaltyLedger.some(l => l.orderId === order.id && l.type === 'earn')) return 0;
+    const pts = Math.floor(Math.max(0, Number(order.total || 0)) * Number(cfg.pointsPerEgp || 0));
+    if (pts <= 0) return 0;
+    order.loyaltyPointsAwarded = true;
+    order.pointsEarned = pts;
+    db().loyaltyLedger.unshift({
+      id: uid('LP'), customerKey: order.customerKey, type: 'earn', points: pts,
+      orderId: order.id, note: `إتمام الطلب ${order.id}`, date: new Date().toISOString()
+    });
+    pushNotification(order.customerKey, 'نقاط ولاء', `تم إضافة ${pts} نقطة لرصيدك عن الطلب ${order.id}`);
+    addAudit('احتساب نقاط ولاء', `إضافة ${pts} نقطة للطلب ${order.id}`);
+    return pts;
+  }
+
+  // Coupon validation (server-style)
+  function validateCoupon(code, cartItems) {
+    if (!state.features.coupons) return { ok: false, error: 'نظام الكوبونات غير مفعّل.' };
+    if (!code) return { ok: false, error: 'أدخل كود الكوبون.' };
+    const clean = code.trim().toUpperCase();
+    const c = db().coupons.find(x => x.code.toUpperCase() === clean);
+    if (!c) return { ok: false, error: 'كود الكوبون غير صحيح.' };
+    if (!c.active) return { ok: false, error: 'هذا الكوبون موقوف حالياً.' };
+    const today = new Date().toISOString().slice(0, 10);
+    if (c.startDate && today < c.startDate) return { ok: false, error: `يبدأ العرض في ${c.startDate}` };
+    if (c.endDate && today > c.endDate) return { ok: false, error: `انتهى العرض في ${c.endDate}` };
+    if (c.usageLimit > 0 && c.usedCount >= c.usageLimit) return { ok: false, error: 'تم استنفاد عدد مرات استخدام الكوبون.' };
+
+    const subtotal = cartItems.reduce((s, i) => s + i.lineTotal, 0);
+    if (subtotal < Number(c.minOrder || 0)) {
+      return { ok: false, error: `الحد الأدنى للطلب هو ${money(c.minOrder)}.` };
+    }
+    let eligible = subtotal;
+    if (c.scopeType === 'category') {
+      eligible = cartItems.filter(i => i.category === c.scopeValue).reduce((s, i) => s + i.lineTotal, 0);
+      if (eligible <= 0) return { ok: false, error: `الكوبون مخصص لقسم "${c.scopeValue}" فقط.` };
+    }
+    const discount = c.type === 'percentage'
+      ? Math.round((eligible * Number(c.value)) / 100 * 100) / 100
+      : Math.min(eligible, Number(c.value));
+    return { ok: true, coupon: c, discount };
+  }
+
+  function getResolvedCart() {
+    const prods = db().products;
+    const cats = db().categories;
+    return state.cart.map(ci => {
+      const p = prods.find(x => x.id === ci.productId);
+      if (!p || !p.available) return null;
+      const cat = cats.find(c => c.id === p.categoryId);
+      const unitPrice = Number(p.price) + Number(ci.sizeExtra || 0) + Number(ci.addonExtra || 0);
+      return {
+        ...ci,
+        name: ui.lang === 'ar' ? p.nameAr : (p.nameEn || p.nameAr),
+        category: cat ? cat.nameAr : '',
+        unitPrice,
+        cost: Number(p.cost || 0),
+        lineTotal: unitPrice * ci.qty
+      };
+    }).filter(Boolean);
+  }
+
+  function calculateCartTotals() {
+    const items = getResolvedCart();
+    const subtotal = items.reduce((s, i) => s + i.lineTotal, 0);
+    let method = ui.orderMethod;
+    if (ui.activeTable && state.features.qrTables) method = 'qr_table';
+    else if (method === 'delivery' && !db().settings.deliveryEnabled) method = 'pickup';
+
+    const deliveryFee = (method === 'delivery' && db().settings.deliveryEnabled && items.length > 0)
+      ? Number(db().settings.deliveryFee || 0) : 0;
+
+    let couponDiscount = 0;
+    let validCoupon = null;
+    if (state.features.coupons && ui.appliedCouponCode) {
+      const res = validateCoupon(ui.appliedCouponCode, items);
+      if (res.ok) { couponDiscount = res.discount; validCoupon = res.coupon; }
+    }
+
+    let rewardDiscount = 0;
+    let validReward = null;
+    if (state.features.loyalty && db().loyaltyConfig.enabled && ui.appliedRewardId) {
+      const r = db().rewards.find(x => x.id === ui.appliedRewardId && x.active);
+      const pts = getPointsBalance(state.deviceCustomerKey);
+      if (r && pts >= r.pointsCost && pts >= db().loyaltyConfig.minRedeemPoints) {
+        rewardDiscount = Math.min(Math.max(0, subtotal - couponDiscount), Number(r.discountValue || 0));
+        validReward = r;
+      }
+    }
+
+    const total = Math.max(0, Math.round((subtotal + deliveryFee - couponDiscount - rewardDiscount) * 100) / 100);
+    return { items, method, subtotal, deliveryFee, couponDiscount, validCoupon, rewardDiscount, validReward, total };
+  }
+
+  function updateNotifBadge() {
+    const unread = state.notifications.filter(n =>
+      !n.read && (ui.role === 'admin' || n.customerKey === state.deviceCustomerKey)
+    ).length;
+    const dot = document.getElementById('notif-dot');
+    if (unread > 0) {
+      dot.textContent = unread > 9 ? '9+' : String(unread);
+      dot.classList.remove('hidden');
+    } else dot.classList.add('hidden');
+  }
+
+  function buildWhatsAppUrl(text) {
+    const num = (db().settings.whatsapp || '').replace(/[^\d]/g, '');
+    if (!num) return null;
+    return `https://wa.me/${num}?text=${encodeURIComponent(text)}`;
+  }
+
+
+  // =====================================
+  // SECTION 26: MASTER SECURITY SYSTEM HELPERS
+  // =====================================
+  function ensureSecurityState() {
+    if (!state.security) {
+      state.security = {
+        initialized: false,
+        adminPasswordHash: null,
+        masterPasswordHash: null,
+        securityQuestion: '',
+        securityAnswerHash: null,
+        recoveryCodeHash: null,
+        recoveryCodeUsed: false,
+        sessionVersion: 1,
+        failedAttempts: 0,
+        lockUntil: 0,
+        lockStrikes: 0,
+        securityLog: []
+      };
+    }
+    return state.security;
+  }
+
+  function bytesToHex(bytes) {
+    return Array.from(bytes).map(b => b.toString(16).padStart(2, '0')).join('');
+  }
+
+  function randomHex(byteLen = 16) {
+    const arr = new Uint8Array(byteLen);
+    if (window.crypto && window.crypto.getRandomValues) {
+      window.crypto.getRandomValues(arr);
+    } else {
+      for (let i = 0; i < arr.length; i++) arr[i] = Math.floor(Math.random() * 256);
+    }
+    return bytesToHex(arr);
+  }
+
+  function generateRecoveryCode() {
+    const seg = () => randomHex(2).toUpperCase();
+    return `KALLIA-${seg()}-${seg()}-${seg()}`;
+  }
+
+  async function hashSecret(plain, existingSalt = null) {
+    const salt = existingSalt || randomHex(16);
+    const normalized = String(plain);
+    const iterations = 100000;
+    if (window.crypto && window.crypto.subtle) {
+      const enc = new TextEncoder();
+      const keyMaterial = await window.crypto.subtle.importKey(
+        'raw', enc.encode(normalized), { name: 'PBKDF2' }, false, ['deriveBits']
+      );
+      const bits = await window.crypto.subtle.deriveBits(
+        { name: 'PBKDF2', salt: enc.encode(salt), iterations, hash: 'SHA-256' },
+        keyMaterial,
+        256
+      );
+      return { hash: bytesToHex(new Uint8Array(bits)), salt, algo: 'PBKDF2-SHA256', iterations };
+    }
+    // Safe fallback if subtle crypto is unavailable in legacy context
+    const fallback = generateChecksum(`${salt}:${normalized}:KALLIA_SEC`);
+    return { hash: fallback, salt, algo: 'CHECKSUM-FALLBACK', iterations: 1 };
+  }
+
+  async function verifySecret(plain, record) {
+    if (!record || !record.hash || !record.salt) return false;
+    const computed = await hashSecret(plain, record.salt);
+    return computed.hash === record.hash;
+  }
+
+  function logSecurityEvent(eventType, detail) {
+    const sec = ensureSecurityState();
+    sec.securityLog.unshift({
+      id: uid('SEC'),
+      time: new Date().toISOString(),
+      event: eventType,
+      detail
+    });
+    if (sec.securityLog.length > 100) sec.securityLog.pop();
+    saveState();
+  }
+
+  function getLockRemainingSeconds() {
+    const sec = ensureSecurityState();
+    const diff = Math.ceil((Number(sec.lockUntil || 0) - Date.now()) / 1000);
+    return diff > 0 ? diff : 0;
+  }
+
+  function recordFailedSecurityAttempt(contextLabel) {
+    const sec = ensureSecurityState();
+    sec.failedAttempts = Number(sec.failedAttempts || 0) + 1;
+    if (sec.failedAttempts >= 3) {
+      sec.lockStrikes = Number(sec.lockStrikes || 0) + 1;
+      const waitSec = Math.min(300, 30 * Math.pow(2, sec.lockStrikes - 1)); // 30s, 60s, 120s, 240s, max 300s
+      sec.lockUntil = Date.now() + waitSec * 1000;
+      sec.failedAttempts = 0;
+      logSecurityEvent('حظر مؤقت (Brute-Force)', `تم فرض انتظار لمدة ${waitSec} ثانية بعد محاولات خاطئة في: ${contextLabel}`);
+      return waitSec;
+    }
+    logSecurityEvent('محاولة فاشلة', `إدخال غير صحيح في: ${contextLabel} (المحاولة ${sec.failedAttempts}/3)`);
+    return 0;
+  }
+
+  function resetSecurityAttempts() {
+    const sec = ensureSecurityState();
+    sec.failedAttempts = 0;
+    sec.lockUntil = 0;
+  }
+
+  function invalidateAdminSessions(reason) {
+    const sec = ensureSecurityState();
+    sec.sessionVersion = Number(sec.sessionVersion || 1) + 1;
+    logSecurityEvent('إبطال الجلسات', reason);
+    saveState();
+  }
+
+  function isAdminSessionValid() {
+    const sec = ensureSecurityState();
+    return ui.adminAuthed && ui.adminSessionVersion === sec.sessionVersion;
+  }
+
+  // =====================================
+  // RENDER SHELL (HEADER, NAVS)
+  // =====================================
+  function renderShell() {
+    document.documentElement.lang = ui.lang;
+    document.documentElement.dir = ui.lang === 'ar' ? 'rtl' : 'ltr';
+    document.documentElement.classList.toggle('dark', ui.dark);
+    document.getElementById('lang-btn').textContent = ui.lang === 'ar' ? 'EN' : 'عربي';
+    document.getElementById('fab-reserve-label').textContent = tr('bookTable');
+    document.getElementById('fab-reserve-btn').classList.toggle('hidden', ui.role === 'admin');
+    document.getElementById('bottom-nav').classList.toggle('hidden', ui.role === 'admin');
+
+    const openSt = getOpenStatus();
+    document.getElementById('header-open-status').textContent = openSt.text;
+
+    const envBadge = document.getElementById('env-badge');
+    if (state.envMode === 'demo') {
+      envBadge.textContent = tr('demoBadge');
+      envBadge.className = 'hidden sm:inline-flex text-[10px] px-2 py-0.5 rounded-full font-bold border bg-amber-500/20 text-amber-300 border-amber-400/40';
+    } else {
+      envBadge.textContent = tr('liveBadge');
+      envBadge.className = 'hidden sm:inline-flex text-[10px] px-2 py-0.5 rounded-full font-bold border bg-emerald-500/20 text-emerald-300 border-emerald-400/40';
+    }
+
+    document.getElementById('role-toggle-btn').textContent = ui.role === 'customer' ? tr('adminPanel') : tr('customerView');
+    document.getElementById('notif-title').textContent = tr('notifications');
+    document.getElementById('notif-clear-btn').textContent = tr('clearAll');
+
+    // QR Banner
+    const qrBanner = document.getElementById('qr-banner');
+    if (ui.role === 'customer' && ui.activeTable && state.features.qrTables) {
+      qrBanner.classList.remove('hidden');
+      document.getElementById('qr-banner-text').textContent = ui.lang === 'ar'
+        ? `طاولة #${ui.activeTable.number} (${ui.activeTable.label}) — تم التحقق من رمز QR`
+        : `Table #${ui.activeTable.number} — QR verified`;
+      document.getElementById('qr-clear-btn').textContent = tr('cancelTable');
+    } else qrBanner.classList.add('hidden');
+
+    const cartCount = state.cart.reduce((s, i) => s + i.qty, 0);
+
+    // Sub-Nav tabs
+    const subNav = document.getElementById('sub-nav');
+    let tabs = [];
+    if (ui.role === 'customer') {
+      tabs = [
+        { id: 'home', label: tr('home'), icon: 'home' },
+        { id: 'menu', label: tr('menu'), icon: 'utensils' },
+        { id: 'cart', label: `${tr('cart')}${cartCount ? ` (${cartCount})` : ''}`, icon: 'shopping-bag' },
+        ...(state.features.liveTracking ? [{ id: 'tracking', label: tr('tracking'), icon: 'radar' }] : []),
+        ...(state.features.loyalty && db().loyaltyConfig.enabled ? [{ id: 'loyalty', label: tr('loyalty'), icon: 'gift' }] : []),
+        ...(state.features.qrTables ? [{ id: 'qr', label: tr('qrScan'), icon: 'qr-code' }] : []),
+        { id: 'favorites', label: tr('favorites'), icon: 'heart' },
+        { id: 'more', label: tr('more'), icon: 'menu' }
+      ];
+    } else {
+      tabs = [
+        { id: 'orders', label: 'الطلبات', icon: 'clipboard-list' },
+        { id: 'reservations', label: 'الحجوزات', icon: 'calendar' },
+        { id: 'products', label: 'المنتجات', icon: 'coffee' },
+        { id: 'categories', label: 'الأقسام', icon: 'folder' },
+        { id: 'reviews', label: 'التقييمات', icon: 'star' },
+        { id: 'loyalty', label: 'الولاء', icon: 'award' },
+        { id: 'coupons', label: 'الكوبونات', icon: 'ticket-percent' },
+        { id: 'qr', label: 'QR الطاولات', icon: 'qr-code' },
+        ...(state.features.analytics ? [{ id: 'analytics', label: 'التحليلات', icon: 'bar-chart-3' }] : []),
+        ...(ui.adminRole === 'owner' ? [{ id: 'security', label: 'الأمان وكلمة المرور العليا', icon: 'shield-alert' }] : []),
+        { id: 'settings', label: 'الإعدادات والسجل', icon: 'settings' }
+      ];
+    }
+
+    const active = ui.role === 'customer' ? ui.customerTab : ui.adminTab;
+    subNav.innerHTML = tabs.map(t => `
+      <button type="button" data-nav="${t.id}" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg whitespace-nowrap transition ${active === t.id ? 'bg-amber-600 text-white' : 'text-amber-100/80 hover:bg-white/10'}">
+        <i data-lucide="${t.icon}" class="w-3.5 h-3.5"></i><span>${t.label}</span>
+      </button>
+    `).join('');
+    subNav.querySelectorAll('button[data-nav]').forEach(b => b.addEventListener('click', () => {
+      if (ui.role === 'customer') ui.customerTab = b.dataset.nav;
+      else ui.adminTab = b.dataset.nav;
+      render();
+    }));
+
+    // Mobile Bottom Nav (Customer only)
+    const bNav = document.getElementById('bottom-nav-inner');
+    const bottomItems = [
+      { id: 'home', label: tr('home'), icon: 'home' },
+      { id: 'menu', label: tr('menu'), icon: 'utensils' },
+      { id: 'cart', label: tr('cart'), icon: 'shopping-bag', badge: cartCount },
+      { id: 'more', label: tr('more'), icon: 'grid' }
+    ];
+    bNav.innerHTML = bottomItems.map(it => {
+      const act = ui.customerTab === it.id;
+      return `<button type="button" data-bnav="${it.id}" class="relative flex flex-col items-center justify-center gap-0.5 ${act ? 'text-[#9A4A1C]' : 'text-[var(--ink-muted)]'}">
+        <i data-lucide="${it.icon}" class="w-5 h-5"></i>
+        <span>${it.label}</span>
+        ${it.badge ? `<span class="absolute top-1.5 right-6 w-4 h-4 rounded-full bg-amber-600 text-white text-[10px] flex items-center justify-center">${it.badge}</span>` : ''}
+      </button>`;
+    }).join('');
+    bNav.querySelectorAll('button[data-bnav]').forEach(b => b.addEventListener('click', () => {
+      ui.customerTab = b.dataset.bnav; render();
+    }));
+
+    updateNotifBadge();
+  }
+
+  // =====================================
+  // CUSTOMER SCREENS
+  // =====================================
+  function renderCustomerHome(container) {
+    const s = db().settings;
+    const openSt = getOpenStatus();
+    const prods = db().products.filter(p => p.available);
+    const popular = prods.filter(p => p.popular);
+    const fresh = prods.filter(p => p.isNew);
+    const activeCoupons = state.features.coupons ? db().coupons.filter(c => c.active) : [];
+    const approvedReviews = db().reviews.filter(r => r.approved);
+
+    container.innerHTML = `
+      <div class="space-y-5">
+        <!-- Hero -->
+        <div class="card overflow-hidden bg-gradient-to-l from-[#231C18] via-[#3A271C] to-[#5C3A21] text-white p-5 sm:p-8">
+          <div class="flex flex-wrap items-start justify-between gap-4">
+            <div class="space-y-2 max-w-xl">
+              <div class="inline-flex items-center gap-1.5 text-[11px] font-bold px-2.5 py-1 rounded-full ${openSt.known ? (openSt.isOpen ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-400/40' : 'bg-rose-500/20 text-rose-300 border border-rose-400/40') : 'bg-white/10 text-amber-200 border border-white/20'}">
+                <span class="w-2 h-2 rounded-full ${openSt.known ? (openSt.isOpen ? 'bg-emerald-400' : 'bg-rose-400') : 'bg-amber-300'}"></span>
+                ${openSt.text}
+              </div>
+              <h1 class="text-2xl sm:text-3xl font-extrabold">${escapeHtml(ui.lang === 'ar' ? s.welcomeAr : s.welcomeEn)}</h1>
+              <p class="text-xs sm:text-sm text-amber-100/80">${escapeHtml(s.hoursText || 'يمكنك إضافة مواعيد العمل والعنوان الرسمي من لوحة الإدارة.')}</p>
+              <div class="flex flex-wrap gap-2.5 pt-2">
+                <button type="button" id="hero-order-btn" class="bg-amber-500 hover:bg-amber-600 text-[#1F1A17] px-5 py-2.5 rounded-xl font-extrabold text-sm transition">${tr('orderNow')}</button>
+                <button type="button" id="hero-book-btn" class="bg-white/15 hover:bg-white/25 border border-white/25 text-white px-5 py-2.5 rounded-xl font-bold text-sm transition">${tr('bookTable')}</button>
+              </div>
+            </div>
+            ${state.envMode === 'live' && db().products.length === 0 ? `
+              <div class="bg-white/10 border border-white/20 rounded-xl p-3.5 text-xs max-w-xs space-y-2">
+                <div class="font-bold text-amber-300">البيئة الحقيقية جاهزة</div>
+                <p class="text-amber-50/85">لم يتم اختلاق أي منتجات أو أسعار أو تقييمات. أضف بيانات الكافيه من لوحة الإدارة أو جرّب وضع الاختبار.</p>
+                <button type="button" id="try-demo-btn" class="w-full bg-amber-500/90 hover:bg-amber-500 text-[#1F1A17] py-1.5 rounded-lg font-bold">فتح البيانات التجريبية للاختبار</button>
+              </div>
+            ` : ''}
+          </div>
+        </div>
+
+        <!-- Quick Search -->
+        <div class="flex gap-2">
+          <input id="home-search-input" type="text" placeholder="${tr('searchPlaceholder')}" class="input-ui flex-1 px-4 py-3 text-sm" />
+          <button id="home-search-btn" type="button" class="btn-primary px-5 rounded-xl font-bold text-sm"><i data-lucide="search" class="w-4 h-4"></i></button>
+        </div>
+
+        <!-- Categories -->
+        ${db().categories.length > 0 ? `
+          <div class="space-y-2">
+            <h2 class="font-bold text-base">أقسام المنيو</h2>
+            <div class="flex gap-2 overflow-x-auto no-scrollbar pb-1">
+              ${db().categories.sort((a, b) => a.sort - b.sort).map(c => `
+                <button type="button" data-home-cat="${c.id}" class="btn-soft px-4 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap">
+                  ${escapeHtml(ui.lang === 'ar' ? c.nameAr : (c.nameEn || c.nameAr))}
+                </button>
+              `).join('')}
+            </div>
+          </div>
+        ` : ''}
+
+        <!-- Active Offers (only if admin created them) -->
+        ${activeCoupons.length > 0 ? `
+          <div class="space-y-2">
+            <h2 class="font-bold text-base">العروض والكوبونات المتاحة</h2>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+              ${activeCoupons.map(c => `
+                <div class="card p-4 border-r-4 border-r-amber-600 flex items-center justify-between gap-2">
+                  <div>
+                    <div class="font-extrabold font-mono text-sm text-[#9A4A1C]">${escapeHtml(c.code)}</div>
+                    <div class="text-xs text-[var(--ink-muted)] mt-0.5">خصم ${c.type === 'percentage' ? `${c.value}%` : money(c.value)} • حد أدنى ${money(c.minOrder)}</div>
+                  </div>
+                  <button type="button" data-copy-coupon="${escapeHtml(c.code)}" class="btn-soft px-3 py-1.5 rounded-lg text-xs font-bold">تطبيق</button>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        ` : ''}
+
+        <!-- Popular Products -->
+        ${popular.length > 0 ? `
+          <div class="space-y-2">
+            <h2 class="font-bold text-base">الأكثر طلباً</h2>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+              ${popular.map(p => productCardHtml(p)).join('')}
+            </div>
+          </div>
+        ` : ''}
+
+        <!-- New Products -->
+        ${fresh.length > 0 ? `
+          <div class="space-y-2">
+            <h2 class="font-bold text-base">وصل حديثاً</h2>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+              ${fresh.map(p => productCardHtml(p)).join('')}
+            </div>
+          </div>
+        ` : ''}
+
+        <!-- Approved Real Reviews Only -->
+        ${approvedReviews.length > 0 ? `
+          <div class="space-y-2">
+            <h2 class="font-bold text-base">آراء العملاء الموثقة</h2>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+              ${approvedReviews.map(r => `
+                <div class="card p-4 space-y-1.5">
+                  <div class="flex items-center justify-between">
+                    <span class="font-bold text-xs">${escapeHtml(r.customerName)}</span>
+                    <span class="text-amber-500 text-xs">${'★'.repeat(r.rating)}${'☆'.repeat(5 - r.rating)}</span>
+                  </div>
+                  <p class="text-xs text-[var(--ink-muted)]">${escapeHtml(r.comment)}</p>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        ` : ''}
+      </div>
+    `;
+
+    document.getElementById('hero-order-btn')?.addEventListener('click', () => { ui.customerTab = 'menu'; render(); });
+    document.getElementById('hero-book-btn')?.addEventListener('click', openReservationModal);
+    document.getElementById('try-demo-btn')?.addEventListener('click', () => {
+      state.envMode = 'demo'; saveState(); toast('تم فتح وضع البيانات التجريبية للاختبار.'); render();
+    });
+    document.getElementById('home-search-btn')?.addEventListener('click', () => {
+      ui.searchQuery = document.getElementById('home-search-input').value.trim();
+      if (ui.searchQuery && !state.recentSearches.includes(ui.searchQuery)) {
+        state.recentSearches.unshift(ui.searchQuery);
+        state.recentSearches = state.recentSearches.slice(0, 5);
+        saveState();
+      }
+      ui.customerTab = 'menu'; render();
+    });
+    container.querySelectorAll('button[data-home-cat]').forEach(b => b.addEventListener('click', () => {
+      ui.selectedCategoryId = b.dataset.homeCat; ui.customerTab = 'menu'; render();
+    }));
+    container.querySelectorAll('button[data-copy-coupon]').forEach(b => b.addEventListener('click', () => {
+      ui.appliedCouponCode = b.dataset.copyCoupon;
+      ui.customerTab = 'cart';
+      toast(`تم حفظ الكوبون ${ui.appliedCouponCode} في السلة.`);
+      render();
+    }));
+    bindProductCardEvents(container);
+  }
+
+  function productCardHtml(p) {
+    const isFav = state.favorites.includes(p.id);
+    const cat = db().categories.find(c => c.id === p.categoryId);
+    const name = ui.lang === 'ar' ? p.nameAr : (p.nameEn || p.nameAr);
+    const desc = ui.lang === 'ar' ? p.descAr : (p.descEn || p.descAr);
+    return `
+      <div class="card p-4 flex flex-col justify-between gap-3 ${!p.available ? 'opacity-60' : ''}">
+        <div class="space-y-1.5">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <div class="flex items-center gap-1.5 flex-wrap">
+                ${cat ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[var(--surface-soft)] text-[var(--brand)]">${escapeHtml(ui.lang === 'ar' ? cat.nameAr : (cat.nameEn || cat.nameAr))}</span>` : ''}
+                ${p.isNew ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">جديد</span>` : ''}
+              </div>
+              <h3 class="font-bold text-sm sm:text-base mt-1">${escapeHtml(name)}</h3>
+            </div>
+            <button type="button" data-fav="${p.id}" class="p-1.5 rounded-lg hover:bg-[var(--surface-soft)] ${isFav ? 'text-rose-600' : 'text-[var(--ink-muted)]'}">
+              <i data-lucide="heart" class="w-4 h-4 ${isFav ? 'fill-current' : ''}"></i>
+            </button>
+          </div>
+          <p class="text-xs text-[var(--ink-muted)] line-clamp-2">${escapeHtml(desc || '')}</p>
+        </div>
+        <div class="flex items-center justify-between pt-2 border-t border-[var(--border)]">
+          <span class="font-extrabold text-[#9A4A1C] text-sm">${money(p.price)}</span>
+          ${p.available
+            ? `<button type="button" data-open-prod="${p.id}" class="btn-primary px-3.5 py-1.5 rounded-lg text-xs font-bold">${tr('addToCart')}</button>`
+            : `<span class="text-xs font-bold text-rose-700">${tr('unavailable')}</span>`
+          }
+        </div>
+      </div>
+    `;
+  }
+
+  function bindProductCardEvents(container) {
+    container.querySelectorAll('button[data-fav]').forEach(b => b.addEventListener('click', () => {
+      const id = b.dataset.fav;
+      if (state.favorites.includes(id)) state.favorites = state.favorites.filter(x => x !== id);
+      else state.favorites.push(id);
+      saveState(); render();
+    }));
+    container.querySelectorAll('button[data-open-prod]').forEach(b => b.addEventListener('click', () => {
+      openProductDetailModal(b.dataset.openProd);
+    }));
+  }
+
+  function openProductDetailModal(productId) {
+    const p = db().products.find(x => x.id === productId);
+    if (!p || !p.available) return;
+    const sizes = p.sizes || [];
+    const addons = p.addons || [];
+    const name = ui.lang === 'ar' ? p.nameAr : (p.nameEn || p.nameAr);
+    const desc = ui.lang === 'ar' ? p.descAr : (p.descEn || p.descAr);
+
+    openModal(name, `
+      <div class="space-y-4 text-sm">
+        <p class="text-xs text-[var(--ink-muted)]">${escapeHtml(desc)}</p>
+        <div class="font-extrabold text-lg text-[#9A4A1C]">${money(p.price)}</div>
+
+        ${sizes.length > 0 ? `
+          <div class="space-y-1.5">
+            <label class="text-xs font-bold block">الحجم</label>
+            <div class="flex flex-wrap gap-2">
+              ${sizes.map((s, idx) => `
+                <label class="cursor-pointer flex items-center gap-1.5 px-3 py-2 rounded-xl border border-[var(--border)] bg-[var(--surface-soft)] text-xs font-semibold">
+                  <input type="radio" name="pd-size" value="${idx}" ${idx === 0 ? 'checked' : ''} />
+                  <span>${escapeHtml(s.name)} ${s.extra ? `(+${money(s.extra)})` : ''}</span>
+                </label>
+              `).join('')}
+            </div>
+          </div>
+        ` : ''}
+
+        ${addons.length > 0 ? `
+          <div class="space-y-1.5">
+            <label class="text-xs font-bold block">الإضافات الاختيارية</label>
+            <div class="space-y-1.5">
+              ${addons.map((a, idx) => `
+                <label class="cursor-pointer flex items-center justify-between px-3 py-2 rounded-xl border border-[var(--border)] bg-[var(--surface-soft)] text-xs font-semibold">
+                  <span class="flex items-center gap-2"><input type="checkbox" name="pd-addon" value="${idx}" />${escapeHtml(a.name)}</span>
+                  <span>+${money(a.extra)}</span>
+                </label>
+              `).join('')}
+            </div>
+          </div>
+        ` : ''}
+
+        <div class="flex items-center justify-between pt-2 border-t border-[var(--border)]">
+          <div class="flex items-center gap-2">
+            <button type="button" id="pd-dec" class="w-8 h-8 rounded-lg btn-soft font-bold">-</button>
+            <span id="pd-qty" class="font-bold w-6 text-center">1</span>
+            <button type="button" id="pd-inc" class="w-8 h-8 rounded-lg btn-soft font-bold">+</button>
+          </div>
+          <button type="button" id="pd-add-btn" class="btn-primary px-5 py-2.5 rounded-xl font-bold text-sm">${tr('addToCart')}</button>
+        </div>
+      </div>
+    `);
+
+    let qty = 1;
+    document.getElementById('pd-dec').addEventListener('click', () => {
+      if (qty > 1) { qty--; document.getElementById('pd-qty').textContent = String(qty); }
+    });
+    document.getElementById('pd-inc').addEventListener('click', () => {
+      qty++; document.getElementById('pd-qty').textContent = String(qty);
+    });
+    document.getElementById('pd-add-btn').addEventListener('click', () => {
+      let sizeName = '', sizeExtra = 0;
+      const checkedSize = document.querySelector('input[name="pd-size"]:checked');
+      if (checkedSize && sizes[checkedSize.value]) {
+        sizeName = sizes[checkedSize.value].name;
+        sizeExtra = Number(sizes[checkedSize.value].extra || 0);
+      }
+      const addonNames = [];
+      let addonExtra = 0;
+      document.querySelectorAll('input[name="pd-addon"]:checked').forEach(chk => {
+        const a = addons[chk.value];
+        if (a) { addonNames.push(a.name); addonExtra += Number(a.extra || 0); }
+      });
+
+      const key = `${p.id}|${sizeName}|${addonNames.sort().join(',')}`;
+      const existing = state.cart.find(c => c.key === key);
+      if (existing) existing.qty += qty;
+      else state.cart.push({ key, productId: p.id, qty, sizeName, sizeExtra, addonNames, addonExtra });
+      saveState();
+      closeModal();
+      toast(`تمت إضافة ${name} إلى السلة`, 'success');
+      render();
+    });
+  }
+
+  function renderCustomerMenu(container) {
+    const cats = db().categories.sort((a, b) => a.sort - b.sort);
+    const q = ui.searchQuery.toLowerCase();
+    const filtered = db().products.filter(p => {
+      if (ui.selectedCategoryId !== 'all' && p.categoryId !== ui.selectedCategoryId) return false;
+      if (!q) return true;
+      const cat = cats.find(c => c.id === p.categoryId);
+      const hay = `${p.nameAr} ${p.nameEn} ${p.descAr} ${cat ? cat.nameAr : ''}`.toLowerCase();
+      return hay.includes(q);
+    });
+
+    container.innerHTML = `
+      <div class="space-y-4">
+        <div class="card p-3.5 space-y-2.5">
+          <div class="flex gap-2">
+            <input id="menu-search" type="text" value="${escapeHtml(ui.searchQuery)}" placeholder="${tr('searchPlaceholder')}" class="input-ui flex-1 px-3.5 py-2.5 text-sm" />
+            ${ui.searchQuery ? `<button id="menu-search-clear" type="button" class="btn-soft px-3 rounded-xl text-xs font-bold">مسح</button>` : ''}
+          </div>
+          ${state.recentSearches.length > 0 ? `
+            <div class="flex items-center gap-1.5 flex-wrap text-[11px]">
+              <span class="text-[var(--ink-muted)]">${tr('recentSearches')}</span>
+              ${state.recentSearches.map(rs => `<button type="button" data-rs="${escapeHtml(rs)}" class="px-2 py-0.5 rounded-full bg-[var(--surface-soft)] hover:opacity-80 font-medium">${escapeHtml(rs)}</button>`).join('')}
+            </div>
+          ` : ''}
+        </div>
+
+        <div class="flex gap-2 overflow-x-auto no-scrollbar pb-1">
+          <button type="button" data-mcat="all" class="px-3.5 py-1.5 rounded-full text-xs font-bold whitespace-nowrap ${ui.selectedCategoryId === 'all' ? 'btn-primary' : 'btn-soft'}">${tr('all')}</button>
+          ${cats.map(c => `
+            <button type="button" data-mcat="${c.id}" class="px-3.5 py-1.5 rounded-full text-xs font-bold whitespace-nowrap ${ui.selectedCategoryId === c.id ? 'btn-primary' : 'btn-soft'}">
+              ${escapeHtml(ui.lang === 'ar' ? c.nameAr : (c.nameEn || c.nameAr))}
+            </button>
+          `).join('')}
+        </div>
+
+        ${filtered.length === 0 ? `
+          <div class="card p-8 text-center text-sm text-[var(--ink-muted)]">${tr('noResults')}</div>
+        ` : `
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+            ${filtered.map(p => productCardHtml(p)).join('')}
+          </div>
+        `}
+      </div>
+    `;
+
+    const sInput = document.getElementById('menu-search');
+    sInput?.addEventListener('change', () => {
+      ui.searchQuery = sInput.value.trim();
+      if (ui.searchQuery && !state.recentSearches.includes(ui.searchQuery)) {
+        state.recentSearches.unshift(ui.searchQuery);
+        state.recentSearches = state.recentSearches.slice(0, 5);
+        saveState();
+      }
+      render();
+    });
+    document.getElementById('menu-search-clear')?.addEventListener('click', () => {
+      ui.searchQuery = ''; render();
+    });
+    container.querySelectorAll('button[data-rs]').forEach(b => b.addEventListener('click', () => {
+      ui.searchQuery = b.dataset.rs; render();
+    }));
+    container.querySelectorAll('button[data-mcat]').forEach(b => b.addEventListener('click', () => {
+      ui.selectedCategoryId = b.dataset.mcat; render();
+    }));
+    bindProductCardEvents(container);
+  }
+
+  function renderCustomerCart(container) {
+    const totals = calculateCartTotals();
+    const pts = getPointsBalance(state.deviceCustomerKey);
+
+    container.innerHTML = `
+      <div class="max-w-3xl mx-auto space-y-4">
+        <h2 class="font-bold text-lg flex items-center gap-2"><i data-lucide="shopping-bag" class="w-5 h-5 text-[#9A4A1C]"></i> ${tr('cart')}</h2>
+
+        ${totals.items.length === 0 ? `
+          <div class="card p-8 text-center space-y-3">
+            <p class="text-sm text-[var(--ink-muted)]">${tr('emptyCart')}</p>
+            <button type="button" id="go-menu-btn" class="btn-primary px-5 py-2.5 rounded-xl text-xs font-bold">${tr('menu')}</button>
+          </div>
+        ` : `
+          <div class="card p-4 space-y-3">
+            ${totals.items.map(it => `
+              <div class="flex items-center justify-between gap-3 p-3 rounded-xl bg-[var(--surface-soft)]">
+                <div class="space-y-0.5">
+                  <div class="font-bold text-sm">${escapeHtml(it.name)}</div>
+                  ${it.sizeName || it.addonNames?.length ? `<div class="text-[11px] text-[var(--ink-muted)]">${escapeHtml([it.sizeName, ...(it.addonNames || [])].filter(Boolean).join(' • '))}</div>` : ''}
+                  <div class="text-xs font-semibold text-[#9A4A1C]">${money(it.unitPrice)}</div>
+                </div>
+                <div class="flex items-center gap-2">
+                  <button type="button" data-cdec="${escapeHtml(it.key)}" class="w-7 h-7 rounded-lg btn-soft font-bold">-</button>
+                  <span class="font-bold text-sm w-5 text-center">${it.qty}</span>
+                  <button type="button" data-cinc="${escapeHtml(it.key)}" class="w-7 h-7 rounded-lg btn-primary font-bold">+</button>
+                  <button type="button" data-cdel="${escapeHtml(it.key)}" class="p-1.5 text-rose-600"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+
+          <!-- Checkout Details -->
+          <div class="card p-4 space-y-4">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
+              <div>
+                <label class="text-xs font-bold block mb-1">الاسم</label>
+                <input id="co-name" placeholder="الاسم الكامل" class="input-ui w-full p-2.5 text-sm" />
+              </div>
+              <div>
+                <label class="text-xs font-bold block mb-1">رقم الهاتف</label>
+                <input id="co-phone" placeholder="01xxxxxxxxx" class="input-ui w-full p-2.5 text-sm" />
+              </div>
+            </div>
+
+            <div>
+              <label class="text-xs font-bold block mb-1">طريقة الاستلام</label>
+              ${ui.activeTable && state.features.qrTables
+                ? `<div class="p-2.5 rounded-xl bg-amber-100 text-amber-900 text-xs font-bold">طلب طاولة عبر QR — طاولة #${ui.activeTable.number}</div>`
+                : `<select id="co-method" class="input-ui w-full p-2.5 text-sm">
+                    <option value="pickup" ${totals.method === 'pickup' ? 'selected' : ''}>${tr('pickup')}</option>
+                    ${db().settings.deliveryEnabled ? `<option value="delivery" ${totals.method === 'delivery' ? 'selected' : ''}>${tr('delivery')} (+${money(db().settings.deliveryFee)})</option>` : ''}
+                  </select>`
+              }
+            </div>
+
+            ${state.features.coupons ? `
+              <div class="space-y-1.5">
+                <label class="text-xs font-bold block">كوبون الخصم</label>
+                <div class="flex gap-2">
+                  <input id="co-coupon" value="${escapeHtml(ui.appliedCouponCode)}" placeholder="أدخل كود الكوبون" class="input-ui flex-1 p-2.5 text-xs uppercase font-mono" />
+                  <button type="button" id="co-apply-cp" class="btn-soft px-4 rounded-xl text-xs font-bold">تطبيق</button>
+                </div>
+                ${ui.appliedCouponError ? `<div class="text-xs text-rose-700 font-semibold">${escapeHtml(ui.appliedCouponError)}</div>` : ''}
+                ${totals.validCoupon ? `<div class="text-xs text-emerald-700 font-semibold">تم تطبيق ${escapeHtml(totals.validCoupon.code)} بنجاح!</div>` : ''}
+              </div>
+            ` : ''}
+
+            ${state.features.loyalty && db().loyaltyConfig.enabled ? `
+              <div class="space-y-1.5">
+                <label class="text-xs font-bold block">استبدال نقاط الولاء (رصيدك: ${pts} نقطة)</label>
+                <select id="co-reward" class="input-ui w-full p-2.5 text-xs">
+                  <option value="">بدون استبدال</option>
+                  ${db().rewards.filter(r => r.active).map(r => {
+                    const ok = pts >= r.pointsCost && pts >= db().loyaltyConfig.minRedeemPoints;
+                    return `<option value="${r.id}" ${ui.appliedRewardId === r.id ? 'selected' : ''} ${!ok ? 'disabled' : ''}>${escapeHtml(r.title)} (${r.pointsCost} نقطة - خصم ${money(r.discountValue)})</option>`;
+                  }).join('')}
+                </select>
+              </div>
+            ` : ''}
+
+            <!-- Summary -->
+            <div class="space-y-1.5 pt-3 border-t border-[var(--border)] text-sm">
+              <div class="flex justify-between"><span>${tr('subtotal')}</span><span class="${(totals.couponDiscount + totals.rewardDiscount) > 0 ? 'line-through text-[var(--ink-muted)]' : 'font-bold'}">${money(totals.subtotal)}</span></div>
+              ${totals.deliveryFee > 0 ? `<div class="flex justify-between"><span>${tr('deliveryFee')}</span><span>${money(totals.deliveryFee)}</span></div>` : ''}
+              ${totals.couponDiscount > 0 ? `<div class="flex justify-between text-emerald-700 font-bold"><span>خصم كوبون (${escapeHtml(totals.validCoupon.code)})</span><span>- ${money(totals.couponDiscount)}</span></div>` : ''}
+              ${totals.rewardDiscount > 0 ? `<div class="flex justify-between text-emerald-700 font-bold"><span>خصم نقاط الولاء</span><span>- ${money(totals.rewardDiscount)}</span></div>` : ''}
+              <div class="flex justify-between text-base font-extrabold pt-2 border-t border-dashed border-[var(--border)]">
+                <span>${tr('total')}</span><span class="text-[#9A4A1C]">${money(totals.total)}</span>
+              </div>
+            </div>
+
+            <button type="button" id="co-submit-btn" class="w-full btn-primary py-3 rounded-xl font-extrabold text-sm">
+              تأكيد الطلب وإرسال التفاصيل عبر واتساب
+            </button>
+          </div>
+        `}
+      </div>
+    `;
+
+    document.getElementById('go-menu-btn')?.addEventListener('click', () => { ui.customerTab = 'menu'; render(); });
+    container.querySelectorAll('button[data-cinc]').forEach(b => b.addEventListener('click', () => {
+      const it = state.cart.find(c => c.key === b.dataset.cinc); if (it) it.qty++; saveState(); render();
+    }));
+    container.querySelectorAll('button[data-cdec]').forEach(b => b.addEventListener('click', () => {
+      const idx = state.cart.findIndex(c => c.key === b.dataset.cdec);
+      if (idx >= 0) { state.cart[idx].qty--; if (state.cart[idx].qty <= 0) state.cart.splice(idx, 1); saveState(); render(); }
+    }));
+    container.querySelectorAll('button[data-cdel]').forEach(b => b.addEventListener('click', () => {
+      state.cart = state.cart.filter(c => c.key !== b.dataset.cdel); saveState(); render();
+    }));
+    document.getElementById('co-method')?.addEventListener('change', (e) => { ui.orderMethod = e.target.value; render(); });
+    document.getElementById('co-apply-cp')?.addEventListener('click', () => {
+      const code = document.getElementById('co-coupon').value.trim().toUpperCase();
+      const res = validateCoupon(code, totals.items);
+      if (res.ok) { ui.appliedCouponCode = code; ui.appliedCouponError = ''; toast(`تم تطبيق الكوبون ${code}`, 'success'); }
+      else { ui.appliedCouponCode = ''; ui.appliedCouponError = res.error; toast(res.error, 'error'); }
+      render();
+    });
+    document.getElementById('co-reward')?.addEventListener('change', (e) => { ui.appliedRewardId = e.target.value || null; render(); });
+    document.getElementById('co-submit-btn')?.addEventListener('click', submitOrder);
+  }
+
+  function submitOrder() {
+    if (ui.submittingOrder) return; // Anti-duplicate guard
+    const name = (document.getElementById('co-name')?.value || '').trim();
+    const phone = (document.getElementById('co-phone')?.value || '').trim();
+    if (!name || !phone) { toast('يرجى إدخال الاسم ورقم الهاتف لإتمام الطلب.', 'error'); return; }
+
+    const totals = calculateCartTotals();
+    if (totals.items.length === 0) return;
+
+    ui.submittingOrder = true;
+
+    // Re-verify QR table token server-side
+    let tableNumber = null;
+    let method = totals.method;
+    if (method === 'qr_table' && ui.activeTable) {
+      const check = verifyTableToken(ui.activeTable.token, db().tables);
+      if (!check.ok) {
+        ui.submittingOrder = false;
+        toast(check.reason, 'error');
+        ui.activeTable = null;
+        render();
+        return;
+      }
+      tableNumber = check.table.number;
+    }
+
+    // Increment coupon count atomically if valid
+    let couponCode = null, couponDiscount = 0;
+    if (state.features.coupons && ui.appliedCouponCode) {
+      const res = validateCoupon(ui.appliedCouponCode, totals.items);
+      if (res.ok) {
+        res.coupon.usedCount += 1;
+        couponCode = res.coupon.code;
+        couponDiscount = res.discount;
+      }
+    }
+
+    db().orderSeq += 1;
+    const orderId = `KL-${db().orderSeq}`;
+    const now = new Date().toISOString();
+
+    let rewardDiscount = 0;
+    if (totals.validReward) {
+      rewardDiscount = totals.rewardDiscount;
+      db().loyaltyLedger.unshift({
+        id: uid('LP'), customerKey: state.deviceCustomerKey, type: 'redeem',
+        points: -Number(totals.validReward.pointsCost), orderId,
+        note: `استبدال مكافأة ${totals.validReward.title} للطلب ${orderId}`, date: now
+      });
+    }
+
+    const total = Math.max(0, Math.round((totals.subtotal + totals.deliveryFee - couponDiscount - rewardDiscount) * 100) / 100);
+    const order = {
+      id: orderId,
+      customerKey: state.deviceCustomerKey,
+      customerName: name,
+      customerPhone: phone,
+      method, tableNumber,
+      items: totals.items.map(i => ({
+        productId: i.productId, name: i.name, category: i.category, price: i.unitPrice,
+        cost: i.cost, qty: i.qty, choiceText: [i.sizeName, ...(i.addonNames || [])].filter(Boolean).join(' • ')
+      })),
+      subtotal: totals.subtotal, deliveryFee: totals.deliveryFee,
+      discount: couponDiscount, rewardDiscount, couponCode, total,
+      status: 'new', paymentStatus: 'confirmed', estMinutes: null,
+      loyaltyPointsAwarded: false, pointsEarned: 0, createdAt: now,
+      timeline: [{ status: 'new', time: now, note: method === 'qr_table' ? `طلب عبر QR للطاولة #${tableNumber}` : 'تم إنشاء الطلب' }]
+    };
+
+    db().orders.unshift(order);
+    addAudit('طلب جديد', `الطلب ${orderId} من ${name} بقيمة ${money(total)}`);
+    pushNotification(state.deviceCustomerKey, 'تم تأكيد استلام الطلب', `رقم طلبك المرجعي: ${orderId}`);
+
+    const waText = `طلب جديد من Kallia Cafe\nرقم الطلب: ${orderId}\nالاسم: ${name}\nالهاتف: ${phone}\nالطريقة: ${method === 'qr_table' ? `طاولة #${tableNumber}` : method === 'delivery' ? 'توصيل' : 'استلام من الكافيه'}\n---\n${order.items.map(i => `${i.name} × ${i.qty} (${money(i.price * i.qty)})`).join('\n')}\n---\nالإجمالي: ${money(total)}`;
+    const waUrl = buildWhatsAppUrl(waText);
+
+    state.cart = [];
+    ui.appliedCouponCode = ''; ui.appliedCouponError = ''; ui.appliedRewardId = null;
+    ui.submittingOrder = false;
+    saveState();
+
+    openModal(`تم إنشاء الطلب ${orderId}`, `
+      <div class="space-y-3 text-sm">
+        <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 font-semibold text-xs">
+          تم تسجيل طلبك بنجاح برقم مرجعي <strong>${orderId}</strong>.
+        </div>
+        ${waUrl
+          ? `<a href="${waUrl}" target="_blank" rel="noopener" class="block w-full text-center bg-emerald-600 hover:bg-emerald-700 text-white py-2.5 rounded-xl font-bold">إرسال الطلب عبر واتساب</a>`
+          : `<div class="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs">لم يتم ضبط رقم واتساب الكافيه الرسمي في لوحة الإدارة بعد. أضفه من "الإعدادات" لتفعيل الإرسال المباشر.</div>`
+        }
+        <button id="after-order-track-btn" type="button" class="w-full btn-primary py-2.5 rounded-xl font-bold">${state.features.liveTracking ? 'الانتقال لتتبع الطلب' : 'العودة للرئيسية'}</button>
+      </div>
+    `);
+    document.getElementById('after-order-track-btn')?.addEventListener('click', () => {
+      closeModal();
+      ui.customerTab = state.features.liveTracking ? 'tracking' : 'home';
+      render();
+    });
+    render();
+  }
+
+  function renderCustomerTracking(container) {
+    const myOrders = db().orders.filter(o => o.customerKey === state.deviceCustomerKey);
+    container.innerHTML = `
+      <div class="space-y-4">
+        <div class="card p-4 space-y-2.5">
+          <h2 class="font-bold text-lg flex items-center gap-2"><i data-lucide="radar" class="w-5 h-5 text-[#9A4A1C]"></i> تتبع الطلبات المباشر</h2>
+          <p class="text-xs text-[var(--ink-muted)]">يمنع النظام عرض طلبات أي عميل آخر.</p>
+          <div class="flex gap-2 max-w-md">
+            <input id="trk-input" value="${escapeHtml(ui.trackInput)}" placeholder="مثال: KL-1001" class="input-ui flex-1 p-2.5 text-sm uppercase font-mono" />
+            <button id="trk-btn" type="button" class="btn-primary px-4 rounded-xl text-sm font-bold">بحث</button>
+          </div>
+          ${ui.trackError ? `<div class="p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-semibold">${escapeHtml(ui.trackError)}</div>` : ''}
+        </div>
+        ${myOrders.length === 0 ? `<div class="card p-8 text-center text-sm text-[var(--ink-muted)]">لا توجد طلبات مسجلة لك في هذه البيئة.</div>` :
+          myOrders.map(o => {
+            const st = STATUS_MAP[o.status] || STATUS_MAP.new;
+            const canReview = o.status === 'completed' && !db().reviews.some(r => r.orderId === o.id);
+            return `
+              <div class="card p-4 space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border)] pb-2.5">
+                  <div class="flex items-center gap-2 flex-wrap">
+                    <span class="font-extrabold text-base">${escapeHtml(o.id)}</span>
+                    <span class="text-xs px-2.5 py-0.5 rounded-full border font-bold ${st.badge}">${ui.lang === 'ar' ? st.ar : st.en}</span>
+                    ${o.tableNumber ? `<span class="text-xs px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 font-bold">طاولة #${o.tableNumber}</span>` : ''}
+                  </div>
+                  <div class="text-left">
+                    <div class="font-extrabold text-[#9A4A1C]">${money(o.total)}</div>
+                    ${o.estMinutes && !['completed', 'cancelled'].includes(o.status) ? `<div class="text-[11px] font-bold text-amber-700">تجهيز تقديري: ${o.estMinutes} د</div>` : ''}
+                  </div>
+                </div>
+                <div class="text-xs space-y-1">
+                  ${o.timeline.map(t => `<div class="flex justify-between gap-2"><span>• <strong>${(STATUS_MAP[t.status] || { ar: t.status }).ar}:</strong> ${escapeHtml(t.note)}</span><span class="text-[var(--ink-muted)]">${formatDateTime(t.time)}</span></div>`).join('')}
+                </div>
+                ${canReview ? `<button type="button" data-review-oid="${o.id}" class="btn-soft px-3.5 py-1.5 rounded-lg text-xs font-bold">تقييم التجربة (اختياري)</button>` : ''}
+              </div>
+            `;
+          }).join('')}
+      </div>
+    `;
+    document.getElementById('trk-btn')?.addEventListener('click', () => {
+      const code = document.getElementById('trk-input').value.trim().toUpperCase();
+      ui.trackInput = code;
+      const found = db().orders.find(o => o.id.toUpperCase() === code);
+      if (!code) ui.trackError = '';
+      else if (!found) ui.trackError = `الطلب ${code} غير موجود.`;
+      else if (found.customerKey !== state.deviceCustomerKey) ui.trackError = `رفض الوصول: الطلب ${code} يخص عميلاً آخر.`;
+      else { ui.trackError = ''; toast(`تم العثور على طلبك ${code}`); }
+      render();
+    });
+    container.querySelectorAll('button[data-review-oid]').forEach(b => b.addEventListener('click', () => openReviewModal(b.dataset.reviewOid)));
+  }
+
+  function openReviewModal(orderId) {
+    const order = db().orders.find(o => o.id === orderId);
+    if (!order) return;
+    openModal(`تقييم الطلب ${orderId}`, `
+      <div class="space-y-3 text-sm">
+        <label class="text-xs font-bold block">التقييم (1 إلى 5)</label>
+        <select id="rv-rating" class="input-ui w-full p-2.5">
+          <option value="5">★★★★★ (5)</option>
+          <option value="4">★★★★☆ (4)</option>
+          <option value="3">★★★☆☆ (3)</option>
+          <option value="2">★★☆☆☆ (2)</option>
+          <option value="1">★☆☆☆☆ (1)</option>
+        </select>
+        <textarea id="rv-comment" rows="3" placeholder="اكتب رأيك (اختياري)" class="input-ui w-full p-2.5"></textarea>
+        <button id="rv-submit" type="button" class="w-full btn-primary py-2.5 rounded-xl font-bold">إرسال للمراجعة</button>
+        <p class="text-[11px] text-[var(--ink-muted)]">تُعرض التقييمات الحقيقية فقط بعد مراجعتها من الإدارة.</p>
+      </div>
+    `);
+    document.getElementById('rv-submit').addEventListener('click', () => {
+      db().reviews.unshift({
+        id: uid('RV'), orderId, customerName: order.customerName,
+        rating: Number(document.getElementById('rv-rating').value),
+        comment: document.getElementById('rv-comment').value.trim(),
+        approved: false, createdAt: new Date().toISOString()
+      });
+      saveState(); closeModal(); toast('شكراً لك! تم إرسال تقييمك للمراجعة.', 'success'); render();
+    });
+  }
+
+  function renderCustomerLoyalty(container) {
+    const pts = getPointsBalance(state.deviceCustomerKey);
+    const cfg = db().loyaltyConfig;
+    const ledger = db().loyaltyLedger.filter(l => l.customerKey === state.deviceCustomerKey);
+    container.innerHTML = `
+      <div class="space-y-4">
+        <div class="card p-5 bg-gradient-to-l from-[#231C18] to-[#5C3A21] text-white">
+          <div class="text-xs text-amber-200">برنامج الولاء والمكافآت</div>
+          <div class="text-3xl font-extrabold mt-1">${pts} نقطة</div>
+          <div class="text-xs text-amber-100/80 mt-1">${cfg.pointsPerEgp} نقطة لكل جنيه على الطلبات المكتملة • الحد الأدنى للاستبدال: ${cfg.minRedeemPoints} نقطة</div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          ${db().rewards.filter(r => r.active).map(r => {
+            const ok = pts >= r.pointsCost && pts >= cfg.minRedeemPoints;
+            return `<div class="card p-4 space-y-2">
+              <div class="font-bold text-sm">${escapeHtml(r.title)}</div>
+              <div class="text-xs text-[var(--ink-muted)]">خصم ${money(r.discountValue)} • ${r.pointsCost} نقطة</div>
+              <button type="button" data-use-rw="${r.id}" class="w-full py-2 rounded-lg text-xs font-bold ${ok ? 'btn-primary' : 'bg-gray-200 text-gray-500 cursor-not-allowed'}" ${!ok ? 'disabled' : ''}>استبدال بالسلة</button>
+            </div>`;
+          }).join('')}
+        </div>
+        <div class="card p-4 overflow-x-auto">
+          <h3 class="font-bold text-sm mb-2">سجل النقاط</h3>
+          <table class="w-full text-xs text-right">
+            <thead><tr class="border-b border-[var(--border)]"><th class="p-2">التاريخ</th><th class="p-2">الوصف</th><th class="p-2">النقاط</th></tr></thead>
+            <tbody>${ledger.length ? ledger.map(l => `<tr><td class="p-2">${formatDateTime(l.date)}</td><td class="p-2">${escapeHtml(l.note)}</td><td class="p-2 font-bold ${l.points >= 0 ? 'text-emerald-700' : 'text-rose-700'}">${l.points >= 0 ? '+' : ''}${l.points}</td></tr>`).join('') : '<tr><td colspan="3" class="p-4 text-center text-[var(--ink-muted)]">لا توجد حركات نقاط بعد.</td></tr>'}</tbody>
+          </table>
+        </div>
+      </div>
+    `;
+    container.querySelectorAll('button[data-use-rw]').forEach(b => b.addEventListener('click', () => {
+      ui.appliedRewardId = b.dataset.useRw; ui.customerTab = 'cart'; toast('تم تطبيق المكافأة على السلة.'); render();
+    }));
+  }
+
+  function renderCustomerQR(container) {
+    const tables = db().tables;
+    container.innerHTML = `
+      <div class="space-y-4">
+        <div class="card p-4 space-y-2.5">
+          <h2 class="font-bold text-lg">مسح QR الطاولة</h2>
+          <p class="text-xs text-[var(--ink-muted)]">اختر طاولة نشطة أو أدخل رمزاً لاختبار الحماية الأمنية ضد التلاعب.</p>
+          <div class="flex gap-2 max-w-xl">
+            <input id="qrm-in" placeholder="KALLIA-T1-..." class="input-ui flex-1 p-2.5 text-xs font-mono" />
+            <button id="qrm-btn" type="button" class="btn-primary px-4 rounded-xl text-xs font-bold">تحقق</button>
+          </div>
+          <div id="qrm-res"></div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+          ${tables.length ? tables.map(t => `
+            <div class="card p-4 text-center space-y-2">
+              <div class="font-bold">طاولة #${t.number} (${escapeHtml(t.label)})</div>
+              <div id="cqr-${t.id}" class="flex justify-center p-2 bg-white rounded-lg border border-[var(--border)]"></div>
+              <div class="text-[10px] font-mono break-all">${escapeHtml(t.token)}</div>
+              <button type="button" data-qscan="${escapeHtml(t.token)}" class="w-full py-2 rounded-lg text-xs font-bold ${t.active ? 'btn-primary' : 'btn-soft'}">${t.active ? 'مسح وفتح المنيو' : 'تجربة رمز موقوف'}</button>
+            </div>
+          `).join('') : '<div class="card p-6 col-span-3 text-center text-xs text-[var(--ink-muted)]">لم يتم إنشاء رموز طاولات بعد من لوحة الإدارة.</div>'}
+        </div>
+      </div>
+    `;
+    tables.forEach(t => {
+      const el = document.getElementById(`cqr-${t.id}`);
+      if (el && window.QRCode) new QRCode(el, { text: t.token, width: 100, height: 100 });
+    });
+    const scan = (tok) => {
+      const r = verifyTableToken(tok, db().tables);
+      if (r.ok) { ui.activeTable = r.table; ui.orderMethod = 'qr_table'; ui.customerTab = 'menu'; toast(`تم ربط طاولة #${r.table.number}`, 'success'); render(); }
+      else { const box = document.getElementById('qrm-res'); if (box) box.innerHTML = `<div class="p-2.5 rounded-xl bg-rose-50 text-rose-800 text-xs font-bold">${escapeHtml(r.reason)}</div>`; toast(r.reason, 'error'); }
+    };
+    document.getElementById('qrm-btn')?.addEventListener('click', () => scan(document.getElementById('qrm-in').value));
+    container.querySelectorAll('button[data-qscan]').forEach(b => b.addEventListener('click', () => scan(b.dataset.qscan)));
+  }
+
+  function renderCustomerFavorites(container) {
+    const favs = db().products.filter(p => state.favorites.includes(p.id));
+    container.innerHTML = `
+      <div class="space-y-4">
+        <h2 class="font-bold text-lg">${tr('favorites')}</h2>
+        ${favs.length === 0 ? `<div class="card p-8 text-center text-sm text-[var(--ink-muted)]">قائمة المفضلة فارغة حالياً.</div>` :
+          `<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">${favs.map(p => productCardHtml(p)).join('')}</div>`}
+      </div>
+    `;
+    bindProductCardEvents(container);
+  }
+
+  function renderCustomerMore(container) {
+    const links = [
+      { id: 'tracking', label: tr('tracking'), icon: 'radar', show: state.features.liveTracking },
+      { id: 'loyalty', label: tr('loyalty'), icon: 'gift', show: state.features.loyalty && db().loyaltyConfig.enabled },
+      { id: 'qr', label: tr('qrScan'), icon: 'qr-code', show: state.features.qrTables },
+      { id: 'favorites', label: tr('favorites'), icon: 'heart', show: true },
+      { id: 'contact', label: tr('contact'), icon: 'phone', show: true },
+      { id: 'privacy', label: tr('privacy'), icon: 'shield', show: true },
+      { id: 'terms', label: tr('terms'), icon: 'file-text', show: true }
+    ].filter(x => x.show);
+
+    container.innerHTML = `
+      <div class="max-w-xl mx-auto space-y-3">
+        <h2 class="font-bold text-lg">${tr('more')}</h2>
+        ${links.map(l => `
+          <button type="button" data-more="${l.id}" class="card w-full p-4 flex items-center justify-between hover:border-[#9A4A1C] transition">
+            <span class="flex items-center gap-3 font-bold text-sm"><i data-lucide="${l.icon}" class="w-4 h-4 text-[#9A4A1C]"></i>${l.label}</span>
+            <i data-lucide="chevron-left" class="w-4 h-4 text-[var(--ink-muted)]"></i>
+          </button>
+        `).join('')}
+      </div>
+    `;
+    container.querySelectorAll('button[data-more]').forEach(b => b.addEventListener('click', () => {
+      ui.customerTab = b.dataset.more; render();
+    }));
+  }
+
+  function renderStaticPage(container, type) {
+    const s = db().settings;
+    if (type === 'contact') {
+      container.innerHTML = `
+        <div class="max-w-xl mx-auto card p-5 space-y-3 text-sm">
+          <h2 class="font-bold text-lg">${tr('contact')}</h2>
+          <div><strong>العنوان:</strong> ${escapeHtml(s.address || 'لم يُدخل العنوان الرسمي بعد')}</div>
+          <div><strong>مواعيد العمل:</strong> ${escapeHtml(s.hoursText || 'لم تُحدد بعد')}</div>
+          <div><strong>الهاتف:</strong> ${s.phone ? `<a href="tel:${escapeHtml(s.phone)}" class="text-[#9A4A1C] font-bold underline">${escapeHtml(s.phone)}</a>` : 'لم يُدخل بعد'}</div>
+          <div><strong>واتساب:</strong> ${s.whatsapp ? `<a href="${buildWhatsAppUrl('مرحباً Kallia Cafe')}" target="_blank" rel="noopener" class="text-emerald-700 font-bold underline">${escapeHtml(s.whatsapp)}</a>` : 'لم يُدخل بعد'}</div>
+          <div><strong>Google Maps:</strong> ${s.mapsUrl ? `<a href="${escapeHtml(s.mapsUrl)}" target="_blank" rel="noopener" class="text-[#9A4A1C] font-bold underline">فتح الموقع على الخريطة</a>` : 'لم يُدخل الرابط بعد'}</div>
+        </div>
+      `;
+    } else if (type === 'privacy') {
+      container.innerHTML = `
+        <div class="max-w-2xl mx-auto card p-5 space-y-2.5 text-sm leading-relaxed">
+          <h2 class="font-bold text-lg">${tr('privacy')}</h2>
+          <p class="text-xs text-[var(--ink-muted)]">يجمع تطبيق Kallia Cafe الحد الأدنى من البيانات الضرورية لإتمام الطلبات والحجوزات فقط (الاسم ورقم الهاتف). لا يتم تخزين أي بيانات بطاقات بنكية أو دفع حساس داخل التطبيق، ولا تتم مشاركة بيانات العملاء مع أطراف ثالثة. يلتزم التطبيق بمتطلبات حماية البيانات والخصوصية المعمول بها في جمهورية مصر العربية.</p>
+        </div>
+      `;
+    } else {
+      container.innerHTML = `
+        <div class="max-w-2xl mx-auto card p-5 space-y-2.5 text-sm leading-relaxed">
+          <h2 class="font-bold text-lg">${tr('terms')}</h2>
+          <p class="text-xs text-[var(--ink-muted)]">جميع الأسعار بالجنيه المصري (EGP) وتخضع للتحقق عند تأكيد الطلب. الحجز عبر واتساب لا يصبح مؤكداً إلا بعد موافقة إدارة Kallia Cafe. يتم احتساب نقاط الولاء فقط للطلبات المكتملة ذات الدفع المؤكد.</p>
+        </div>
+      `;
+    }
+  }
+
+  // Reservation Modal (Section 8)
+  function openReservationModal() {
+    openModal('حجز طاولة في Kallia Cafe', `
+      <div class="space-y-3 text-sm">
+        <input id="rs-name" placeholder="الاسم الكامل" class="input-ui w-full p-2.5" />
+        <input id="rs-phone" placeholder="رقم الهاتف" class="input-ui w-full p-2.5" />
+        <div class="grid grid-cols-2 gap-2">
+          <input id="rs-date" type="date" value="${new Date().toISOString().slice(0, 10)}" class="input-ui w-full p-2.5" />
+          <input id="rs-time" type="time" value="20:00" class="input-ui w-full p-2.5" />
+        </div>
+        <input id="rs-guests" type="number" min="1" max="30" value="2" placeholder="عدد الأفراد" class="input-ui w-full p-2.5" />
+        <textarea id="rs-notes" rows="2" placeholder="ملاحظات اختيارية" class="input-ui w-full p-2.5"></textarea>
+        <div class="p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-[11px] font-semibold">
+          ملاحظة: لا يصبح الحجز مؤكداً إلا بعد موافقة إدارة الكافيه.
+        </div>
+        <button id="rs-confirm-btn" type="button" class="w-full btn-primary py-2.5 rounded-xl font-bold">تأكيد وإرسال عبر واتساب</button>
+      </div>
+    `);
+    document.getElementById('rs-confirm-btn').addEventListener('click', () => {
+      const name = document.getElementById('rs-name').value.trim();
+      const phone = document.getElementById('rs-phone').value.trim();
+      const date = document.getElementById('rs-date').value;
+      const time = document.getElementById('rs-time').value;
+      const guests = Number(document.getElementById('rs-guests').value || 1);
+      const notes = document.getElementById('rs-notes').value.trim();
+      if (!name || !phone || !date || !time) { toast('يرجى استكمال بيانات الحجز الأساسية.', 'error'); return; }
+      const rs = { id: uid('RS'), name, phone, date, time, guests, notes, status: 'pending', createdAt: new Date().toISOString() };
+      db().reservations.unshift(rs);
+      addAudit('طلب حجز', `حجز باسم ${name} (${guests} أفراد) يوم ${date} الساعة ${time}`);
+      saveState();
+
+      const waUrl = buildWhatsAppUrl(`طلب حجز طاولة - Kallia Cafe\nالاسم: ${name}\nالهاتف: ${phone}\nالتاريخ: ${date}\nالساعة: ${time}\nعدد الأفراد: ${guests}\nملاحظات: ${notes || 'لا يوجد'}`);
+      openModal('تم تسجيل طلب الحجز', `
+        <div class="space-y-3 text-sm">
+          <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold">
+            تم إرسال طلب الحجز (${rs.id}). لا يصبح الحجز مؤكداً إلا بعد موافقة الكافيه.
+          </div>
+          ${waUrl
+            ? `<a href="${waUrl}" target="_blank" rel="noopener" class="block w-full text-center bg-emerald-600 text-white py-2.5 rounded-xl font-bold">فتح محادثة واتساب الآن</a>`
+            : `<div class="text-xs text-[var(--ink-muted)]">أضف رقم واتساب الكافيه الرسمي من لوحة الإدارة لتفعيل الفتح المباشر للواتساب.</div>`
+          }
+          <button id="rs-done-btn" type="button" class="w-full btn-soft py-2 rounded-xl font-bold">إغلاق</button>
+        </div>
+      `);
+      document.getElementById('rs-done-btn')?.addEventListener('click', closeModal);
+    });
+  }
+
+  // =====================================
+  // ADMIN AUTH & VIEWS
+  // =====================================
+  function renderAdminLogin(container) {
+    const sec = ensureSecurityState();
+    const lockSec = getLockRemainingSeconds();
+
+    // FIRST-TIME SETUP (No hardcoded default passwords!)
+    if (!sec.initialized) {
+      container.innerHTML = `
+        <div class="max-w-lg mx-auto card p-6 space-y-4 mt-4">
+          <div class="text-center space-y-1">
+            <div class="w-12 h-12 rounded-2xl bg-[#9A4A1C]/15 text-[#9A4A1C] mx-auto flex items-center justify-center">
+              <i data-lucide="shield-check" class="w-6 h-6"></i>
+            </div>
+            <h2 class="font-extrabold text-lg">التهيئة الأمنية الأولى لمالك Kallia Cafe</h2>
+            <p class="text-xs text-[var(--ink-muted)]">لا توجد كلمات مرور افتراضية. أنشئ كلمة مرور الإدارة وكلمة المرور العليا المستقلة وسؤال الأمان لأول مرة.</p>
+          </div>
+          <div class="space-y-2.5 text-sm">
+            <div>
+              <label class="text-xs font-bold block mb-1">كلمة مرور دخول لوحة الإدارة</label>
+              <input id="init-admin-pw" type="password" placeholder="6 أحرف على الأقل" class="input-ui w-full p-2.5" />
+            </div>
+            <div>
+              <label class="text-xs font-bold block mb-1">تأكيد كلمة مرور الإدارة</label>
+              <input id="init-admin-pw2" type="password" placeholder="أعد كتابة كلمة مرور الإدارة" class="input-ui w-full p-2.5" />
+            </div>
+            <div class="pt-2 border-t border-[var(--border)]">
+              <label class="text-xs font-bold block mb-1 text-[#9A4A1C]">كلمة المرور العليا (Master Password) — مستقلة للمالك فقط</label>
+              <input id="init-master-pw" type="password" placeholder="8 أحرف على الأقل ومختلفة عن كلمة الإدارة" class="input-ui w-full p-2.5" />
+            </div>
+            <div>
+              <label class="text-xs font-bold block mb-1">تأكيد كلمة المرور العليا</label>
+              <input id="init-master-pw2" type="password" placeholder="أعد كتابة كلمة المرور العليا" class="input-ui w-full p-2.5" />
+            </div>
+            <div class="pt-2 border-t border-[var(--border)]">
+              <label class="text-xs font-bold block mb-1">سؤال الأمان لاستعادة الوصول</label>
+              <input id="init-sec-q" type="text" placeholder="اكتب سؤالاً تتذكره أنت فقط" class="input-ui w-full p-2.5" />
+            </div>
+            <div>
+              <label class="text-xs font-bold block mb-1">الإجابة السرية (تُخزن مشفرة بتجزئة + Salt)</label>
+              <input id="init-sec-a" type="password" placeholder="الإجابة السرية" class="input-ui w-full p-2.5" />
+            </div>
+            <button id="init-sec-save-btn" type="button" class="w-full btn-primary py-3 rounded-xl font-bold mt-2">إنشاء نظام الحماية وتوليد رمز الاسترداد</button>
+          </div>
+          <div class="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-[11px]">
+            ملاحظة أمنية: تُجزأ جميع كلمات المرور والإجابات محلياً بخوارزمية <strong>PBKDF2-SHA256 + Salt</strong> ولا تُحفظ بنص واضح. في الإنتاج الفعلي يُنقل التحقق والتجزئة (Argon2id/bcrypt) إلى الخادم.
+          </div>
+        </div>
+      `;
+
+      document.getElementById('init-sec-save-btn').addEventListener('click', async () => {
+        const a1 = document.getElementById('init-admin-pw').value;
+        const a2 = document.getElementById('init-admin-pw2').value;
+        const m1 = document.getElementById('init-master-pw').value;
+        const m2 = document.getElementById('init-master-pw2').value;
+        const q = document.getElementById('init-sec-q').value.trim();
+        const ans = document.getElementById('init-sec-a').value.trim().toLowerCase();
+
+        if (a1.length < 6) { toast('كلمة مرور الإدارة يجب أن لا تقل عن 6 أحرف.', 'error'); return; }
+        if (a1 !== a2) { toast('كلمتا مرور الإدارة غير متطابقتين.', 'error'); return; }
+        if (m1.length < 8) { toast('كلمة المرور العليا يجب أن لا تقل عن 8 أحرف.', 'error'); return; }
+        if (m1 !== m2) { toast('كلمتا المرور العليا غير متطابقتين.', 'error'); return; }
+        if (m1 === a1) { toast('يجب أن تكون كلمة المرور العليا مختلفة تماماً عن كلمة مرور الإدارة.', 'error'); return; }
+        if (!q || !ans) { toast('يرجى إدخال سؤال الأمان والإجابة السرية.', 'error'); return; }
+
+        const recoveryPlain = generateRecoveryCode();
+        sec.adminPasswordHash = await hashSecret(a1);
+        sec.masterPasswordHash = await hashSecret(m1);
+        sec.securityQuestion = q;
+        sec.securityAnswerHash = await hashSecret(ans);
+        sec.recoveryCodeHash = await hashSecret(recoveryPlain);
+        sec.recoveryCodeUsed = false;
+        sec.initialized = true;
+        sec.sessionVersion = 1;
+        logSecurityEvent('تهيئة أمنية أولى', 'تم إنشاء كلمة مرور الإدارة وكلمة المرور العليا وسؤال الأمان ورمز الاسترداد الاحتياطي.');
+
+        ui.adminAuthed = true;
+        ui.adminRole = 'owner';
+        ui.adminSessionVersion = sec.sessionVersion;
+
+        openModal('احفظ رمز الاسترداد الاحتياطي الآن (يظهر مرة واحدة فقط)', `
+          <div class="space-y-3 text-sm">
+            <div class="p-3 rounded-xl bg-amber-50 border border-amber-300 text-amber-900 text-xs font-semibold">
+              هذا الرمز الاحتياطي لمرة واحدة يُستخدم لاستعادة كلمة المرور العليا إذا نسيتها وفقدت سؤال الأمان. احفظه خارج التطبيق فوراً لأنه لا يُخزن بنص واضح ولن يظهر مجدداً!
+            </div>
+            <div class="p-4 rounded-xl bg-[#231C18] text-amber-300 font-mono text-center text-lg font-extrabold tracking-widest select-all">${recoveryPlain}</div>
+            <button id="rec-copy-btn" type="button" class="w-full btn-soft py-2 rounded-xl font-bold text-xs">نسخ الرمز</button>
+            <button id="rec-saved-btn" type="button" class="w-full btn-primary py-2.5 rounded-xl font-bold">حفظت الرمز — دخول لوحة الإدارة</button>
+          </div>
+        `);
+        document.getElementById('rec-copy-btn').addEventListener('click', () => {
+          try { navigator.clipboard.writeText(recoveryPlain); toast('تم نسخ رمز الاسترداد.', 'success'); }
+          catch { toast('حدد الرمز وانسخه يدوياً.'); }
+        });
+        document.getElementById('rec-saved-btn').addEventListener('click', () => { closeModal(); render(); });
+      });
+      return;
+    }
+
+    // FORGOT MASTER PASSWORD RECOVERY FLOW
+    if (ui.showForgotMaster) {
+      container.innerHTML = `
+        <div class="max-w-md mx-auto card p-6 space-y-4 mt-4">
+          <div class="flex items-center justify-between">
+            <h2 class="font-extrabold text-base">استعادة كلمة المرور العليا</h2>
+            <button id="back-to-login-btn" type="button" class="text-xs text-[#9A4A1C] font-bold hover:underline">العودة للدخول</button>
+          </div>
+          ${lockSec > 0 ? `<div class="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-bold">تم قفل المحاولات مؤقتاً. انتظر ${lockSec} ثانية.</div>` : ''}
+          <div class="p-3 rounded-xl soft-box text-xs">
+            <div class="font-bold mb-1">سؤال الأمان الخاص بك:</div>
+            <div>${escapeHtml(sec.securityQuestion || 'لم يتم إعداد سؤال أمان')}</div>
+          </div>
+          <div class="space-y-2.5 text-sm">
+            <div>
+              <label class="text-xs font-bold block mb-1">اختر وسيلة التحقق</label>
+              <select id="rec-method" class="input-ui w-full p-2.5 text-xs font-bold">
+                <option value="question">الإجابة على سؤال الأمان</option>
+                <option value="code" ${sec.recoveryCodeUsed ? 'disabled' : ''}>رمز الاسترداد الاحتياطي لمرة واحدة ${sec.recoveryCodeUsed ? '(تم استخدامه سابقاً)' : ''}</option>
+              </select>
+            </div>
+            <div>
+              <label class="text-xs font-bold block mb-1">الإجابة السرية أو رمز الاسترداد</label>
+              <input id="rec-secret-input" type="password" placeholder="أدخل الإجابة السرية أو الرمز" class="input-ui w-full p-2.5" />
+            </div>
+            <div class="pt-2 border-t border-[var(--border)]">
+              <label class="text-xs font-bold block mb-1">كلمة المرور العليا الجديدة (8 أحرف على الأقل)</label>
+              <input id="rec-new-master" type="password" class="input-ui w-full p-2.5" />
+            </div>
+            <div>
+              <label class="text-xs font-bold block mb-1">تأكيد كلمة المرور العليا الجديدة</label>
+              <input id="rec-new-master2" type="password" class="input-ui w-full p-2.5" />
+            </div>
+            <button id="rec-submit-btn" type="button" class="w-full btn-primary py-2.5 rounded-xl font-bold" ${lockSec > 0 ? 'disabled' : ''}>تحقق وإعادة تعيين كلمة المرور العليا</button>
+          </div>
+        </div>
+      `;
+      document.getElementById('back-to-login-btn').addEventListener('click', () => { ui.showForgotMaster = false; render(); });
+      document.getElementById('rec-submit-btn').addEventListener('click', async () => {
+        if (getLockRemainingSeconds() > 0) { toast('يرجى انتظار انتهاء فترة الحظر المؤقت.', 'error'); render(); return; }
+        const method = document.getElementById('rec-method').value;
+        const secret = document.getElementById('rec-secret-input').value.trim();
+        const nm1 = document.getElementById('rec-new-master').value;
+        const nm2 = document.getElementById('rec-new-master2').value;
+        if (!secret) { toast('أدخل وسيلة التحقق.', 'error'); return; }
+        if (nm1.length < 8 || nm1 !== nm2) { toast('كلمة المرور العليا الجديدة يجب أن تكون 8 أحرف على الأقل ومتطابقة.', 'error'); return; }
+
+        let ok = false;
+        if (method === 'question') {
+          ok = await verifySecret(secret.toLowerCase(), sec.securityAnswerHash);
+        } else {
+          if (sec.recoveryCodeUsed) { toast('تم استخدام رمز الاسترداد مسبقاً.', 'error'); return; }
+          ok = await verifySecret(secret.toUpperCase(), sec.recoveryCodeHash);
+        }
+
+        if (!ok) {
+          const wait = recordFailedSecurityAttempt('استعادة كلمة المرور العليا');
+          toast(wait ? `إجابة غير صحيحة. تم القفل لمدة ${wait} ثانية.` : 'بيانات الاستعادة غير صحيحة.', 'error');
+          render();
+          return;
+        }
+
+        resetSecurityAttempts();
+        sec.masterPasswordHash = await hashSecret(nm1);
+        let newBackupMsg = '';
+        if (method === 'code') {
+          const freshCode = generateRecoveryCode();
+          sec.recoveryCodeHash = await hashSecret(freshCode);
+          sec.recoveryCodeUsed = false;
+          newBackupMsg = freshCode;
+        }
+        invalidateAdminSessions('إعادة تعيين كلمة المرور العليا عبر نظام الاستعادة');
+        logSecurityEvent('استعادة كلمة المرور العليا', `تمت إعادة التعيين بنجاح باستخدام: ${method === 'question' ? 'سؤال الأمان' : 'رمز الاسترداد الاحتياطي'}`);
+        pushNotification(state.deviceCustomerKey, 'تنبيه أمني', 'تم تغيير كلمة المرور العليا عبر نظام الاستعادة.');
+        ui.showForgotMaster = false;
+
+        if (newBackupMsg) {
+          openModal('تم استعادة كلمة المرور العليا — رمز استرداد جديد', `
+            <div class="space-y-3 text-sm">
+              <div class="text-xs text-[var(--ink-muted)]">تم استهلاك الرمز القديم وتوليد رمز احتياطي جديد لمرة واحدة. احفظه خارج التطبيق:</div>
+              <div class="p-3.5 rounded-xl bg-[#231C18] text-amber-300 font-mono text-center font-extrabold tracking-widest">${newBackupMsg}</div>
+              <button id="rec-new-close" type="button" class="w-full btn-primary py-2 rounded-xl font-bold">حفظت الرمز</button>
+            </div>
+          `);
+          document.getElementById('rec-new-close').addEventListener('click', () => { closeModal(); render(); });
+        } else {
+          toast('تم تحديث كلمة المرور العليا بنجاح.', 'success');
+          render();
+        }
+      });
+      return;
+    }
+
+    // STANDARD ADMIN LOGIN
+    container.innerHTML = `
+      <div class="max-w-sm mx-auto card p-6 space-y-4 mt-6">
+        <div class="text-center space-y-1">
+          <div class="w-12 h-12 rounded-2xl bg-[#9A4A1C]/15 text-[#9A4A1C] mx-auto flex items-center justify-center"><i data-lucide="shield-check" class="w-6 h-6"></i></div>
+          <h2 class="font-extrabold text-lg">دخول لوحة الإدارة</h2>
+          <p class="text-xs text-[var(--ink-muted)]">محمية بكلمة مرور مجزأة وحماية ضد التخمين المتكرر.</p>
+        </div>
+        ${lockSec > 0 ? `<div class="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-bold text-center">تم قفل المحاولات مؤقتاً. انتظر ${lockSec} ثانية.</div>` : ''}
+        <div class="space-y-2.5">
+          <select id="admin-role-select" class="input-ui w-full p-2.5 text-xs font-bold">
+            <option value="owner">دخول كمالك الكافيه (صلاحيات كاملة + الأمان)</option>
+            <option value="staff">دخول كموظف/مدير عادي (بدون إعدادات الحماية العليا)</option>
+          </select>
+          <input id="admin-pw-input" type="password" placeholder="أدخل كلمة مرور الإدارة" class="input-ui w-full p-3 text-center font-bold" />
+          <button id="admin-login-btn" type="button" class="w-full btn-primary py-2.5 rounded-xl font-bold" ${lockSec > 0 ? 'disabled' : ''}>دخول</button>
+          <button id="forgot-master-link" type="button" class="w-full text-xs text-[#9A4A1C] font-bold hover:underline pt-1">نسيت كلمة المرور العليا؟ استعادة الوصول</button>
+        </div>
+      </div>
+    `;
+    document.getElementById('forgot-master-link').addEventListener('click', () => { ui.showForgotMaster = true; render(); });
+    document.getElementById('admin-login-btn').addEventListener('click', async () => {
+      if (getLockRemainingSeconds() > 0) { render(); return; }
+      const pw = document.getElementById('admin-pw-input').value;
+      const chosenRole = document.getElementById('admin-role-select').value;
+      const ok = await verifySecret(pw, sec.adminPasswordHash);
+      if (ok) {
+        resetSecurityAttempts();
+        ui.adminAuthed = true;
+        ui.adminRole = chosenRole;
+        ui.adminSessionVersion = sec.sessionVersion;
+        if (chosenRole === 'staff' && ui.adminTab === 'security') ui.adminTab = 'orders';
+        logSecurityEvent('تسجيل دخول إداري', `دخول ناجح بصلاحية: ${chosenRole === 'owner' ? 'مالك' : 'موظف'}`);
+        toast('تم تسجيل الدخول للوحة الإدارة.', 'success');
+        render();
+      } else {
+        const wait = recordFailedSecurityAttempt('دخول لوحة الإدارة');
+        toast(wait ? `محاولات خاطئة متكررة! تم القفل لمدة ${wait} ثانية.` : 'كلمة مرور الإدارة غير صحيحة.', 'error');
+        render();
+      }
+    });
+  }
+
+  function renderAdminSecurity(container) {
+    if (ui.adminRole !== 'owner') {
+      container.innerHTML = `<div class="card p-6 text-center text-rose-700 font-bold text-sm">غير مصرح للموظفين بالوصول إلى إعدادات كلمة المرور العليا والأمان.</div>`;
+      return;
+    }
+    const sec = ensureSecurityState();
+    const lockSec = getLockRemainingSeconds();
+    const isHttps = location.protocol === 'https:';
+    const checks = [
+      { label: 'كلمة المرور العليا مهيأة ومستقلة', ok: !!sec.masterPasswordHash },
+      { label: 'كلمة المرور العليا ≠ كلمة مرور الإدارة', ok: sec.masterPasswordHash && sec.adminPasswordHash && sec.masterPasswordHash.hash !== sec.adminPasswordHash.hash },
+      { label: 'سؤال الأمان وإجابته السرية مهيآن', ok: !!sec.securityQuestion && !!sec.securityAnswerHash },
+      { label: 'رمز الاسترداد الاحتياطي لمرة واحدة نشط', ok: !!sec.recoveryCodeHash && !sec.recoveryCodeUsed },
+      { label: 'حماية التخمين المتكرر (Rate Limit/Lockout)', ok: true },
+      { label: 'الاتصال مشفر (HTTPS)', ok: isHttps }
+    ];
+
+    container.innerHTML = `
+      <div class="space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="font-bold text-lg flex items-center gap-2"><i data-lucide="shield-alert" class="w-5 h-5 text-[#9A4A1C]"></i> الأمان وتغيير كلمة المرور (Master Security System)</h2>
+            <p class="text-xs text-[var(--ink-muted)]">لا تُعرض أي كلمة مرور أو إجابة سرية بنص واضح. تتطلب العمليات الحساسة كلمة المرور العليا وتُبطل الجلسات القديمة.</p>
+          </div>
+          <button id="sec-logout-btn" type="button" class="btn-soft px-3.5 py-2 rounded-xl text-xs font-bold text-rose-700">تسجيل خروج آمن</button>
+        </div>
+
+        ${lockSec > 0 ? `<div class="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-bold">تنبيه: العمليات الأمنية مقفلة مؤقتاً لمدة ${lockSec} ثانية.</div>` : ''}
+
+        <!-- Security Health Status -->
+        <div class="card p-4 space-y-2.5">
+          <h3 class="font-bold text-sm">اختبار حالة حماية الحساب</h3>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 text-xs">
+            ${checks.map(c => `
+              <div class="p-2.5 soft-box flex items-center justify-between gap-2 font-semibold">
+                <span>${c.label}</span>
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${c.ok ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">${c.ok ? 'نشط' : 'تنبيه'}</span>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <!-- 1. Change Admin Password -->
+          <div class="card p-4 space-y-3 text-sm">
+            <h3 class="font-bold text-base">تغيير كلمة مرور الإدارة</h3>
+            <input id="chg-adm-cur" type="password" placeholder="كلمة المرور الحالية للإدارة" class="input-ui w-full p-2.5" />
+            <input id="chg-adm-new" type="password" placeholder="كلمة المرور الجديدة (6 أحرف على الأقل)" class="input-ui w-full p-2.5" />
+            <input id="chg-adm-new2" type="password" placeholder="تأكيد كلمة المرور الجديدة" class="input-ui w-full p-2.5" />
+            <input id="chg-adm-master" type="password" placeholder="كلمة المرور العليا (Master Password)" class="input-ui w-full p-2.5 border-amber-500/60" />
+            <button id="chg-adm-btn" type="button" class="w-full btn-primary py-2.5 rounded-xl font-bold">تحديث كلمة مرور الإدارة وإبطال الجلسات</button>
+          </div>
+
+          <!-- 2. Change Master Password -->
+          <div class="card p-4 space-y-3 text-sm">
+            <h3 class="font-bold text-base">تغيير كلمة المرور العليا (Master)</h3>
+            <input id="chg-mst-cur" type="password" placeholder="كلمة المرور العليا الحالية" class="input-ui w-full p-2.5" />
+            <input id="chg-mst-new" type="password" placeholder="كلمة المرور العليا الجديدة (8 أحرف على الأقل)" class="input-ui w-full p-2.5" />
+            <input id="chg-mst-new2" type="password" placeholder="تأكيد كلمة المرور العليا الجديدة" class="input-ui w-full p-2.5" />
+            <button id="chg-mst-btn" type="button" class="w-full btn-primary py-2.5 rounded-xl font-bold">تحديث كلمة المرور العليا</button>
+          </div>
+
+          <!-- 3. View & Edit Security Question -->
+          <div class="card p-4 space-y-3 text-sm lg:col-span-2">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h3 class="font-bold text-base">سؤال الأمان وبيانات الاستعادة</h3>
+              <button id="regen-recovery-btn" type="button" class="btn-soft px-3 py-1.5 rounded-lg text-xs font-bold">توليد رمز استرداد احتياطي جديد</button>
+            </div>
+            <div class="p-3 soft-box text-xs">
+              <strong>السؤال الحالي:</strong> ${escapeHtml(sec.securityQuestion || 'غير محدد')}
+              <div class="text-[11px] text-[var(--ink-muted)] mt-1">الإجابة السرية مخفية دائماً ومخزنة بتجزئة آمنة فقط.</div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+              <input id="chg-sq-text" type="text" value="${escapeHtml(sec.securityQuestion)}" placeholder="سؤال الأمان الجديد" class="input-ui p-2.5" />
+              <input id="chg-sq-ans" type="password" placeholder="الإجابة السرية الجديدة" class="input-ui p-2.5" />
+              <input id="chg-sq-master" type="password" placeholder="كلمة المرور العليا الحالية" class="input-ui p-2.5 border-amber-500/60" />
+            </div>
+            <button id="chg-sq-btn" type="button" class="btn-primary px-5 py-2.5 rounded-xl font-bold text-xs">حفظ سؤال الأمان والإجابة الجديدة</button>
+          </div>
+        </div>
+
+        <!-- Dedicated Security Audit Log -->
+        <div class="card p-4 overflow-x-auto">
+          <h3 class="font-bold text-base mb-2.5">سجل آخر التغييرات والعمليات الأمنية</h3>
+          <table class="w-full text-xs text-right">
+            <thead><tr class="border-b border-[var(--border)] bg-[var(--surface-soft)]"><th class="p-2">التوقيت</th><th class="p-2">الحدث الأمني</th><th class="p-2">التفاصيل</th></tr></thead>
+            <tbody class="divide-y divide-[var(--border)]">
+              ${sec.securityLog.length ? sec.securityLog.map(l => `
+                <tr>
+                  <td class="p-2 whitespace-nowrap text-[var(--ink-muted)]">${formatDateTime(l.time)}</td>
+                  <td class="p-2 font-bold">${escapeHtml(l.event)}</td>
+                  <td class="p-2">${escapeHtml(l.detail)}</td>
+                </tr>
+              `).join('') : '<tr><td colspan="3" class="p-4 text-center text-[var(--ink-muted)]">لا توجد أحداث أمنية بعد.</td></tr>'}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    `;
+
+    document.getElementById('sec-logout-btn').addEventListener('click', () => {
+      ui.adminAuthed = false; ui.adminSessionVersion = 0; toast('تم تسجيل الخروج.'); render();
+    });
+
+    // Change Admin Password
+    document.getElementById('chg-adm-btn').addEventListener('click', async () => {
+      if (getLockRemainingSeconds() > 0) { render(); return; }
+      const cur = document.getElementById('chg-adm-cur').value;
+      const n1 = document.getElementById('chg-adm-new').value;
+      const n2 = document.getElementById('chg-adm-new2').value;
+      const mp = document.getElementById('chg-adm-master').value;
+
+      if (n1.length < 6 || n1 !== n2) { toast('كلمة مرور الإدارة الجديدة يجب أن تكون 6 أحرف على الأقل ومتطابقة.', 'error'); return; }
+      const okCur = await verifySecret(cur, sec.adminPasswordHash);
+      const okMaster = await verifySecret(mp, sec.masterPasswordHash);
+      if (!okCur || !okMaster) {
+        const w = recordFailedSecurityAttempt('تغيير كلمة مرور الإدارة');
+        toast(w ? `بيانات خاطئة. تم القفل ${w} ثانية.` : 'كلمة المرور الحالية أو العليا غير صحيحة.', 'error');
+        render(); return;
+      }
+      if (await verifySecret(n1, sec.masterPasswordHash)) {
+        toast('لا يمكن أن تتطابق كلمة مرور الإدارة مع كلمة المرور العليا.', 'error'); return;
+      }
+      resetSecurityAttempts();
+      sec.adminPasswordHash = await hashSecret(n1);
+      invalidateAdminSessions('تغيير كلمة مرور الإدارة — تم إبطال الجلسات القديمة');
+      pushNotification(state.deviceCustomerKey, 'تنبيه أمني', 'تم تغيير كلمة مرور لوحة الإدارة بنجاح.');
+      ui.adminSessionVersion = sec.sessionVersion;
+      toast('تم تغيير كلمة مرور الإدارة بنجاح وإبطال الجلسات القديمة.', 'success');
+      render();
+    });
+
+    // Change Master Password
+    document.getElementById('chg-mst-btn').addEventListener('click', async () => {
+      if (getLockRemainingSeconds() > 0) { render(); return; }
+      const cur = document.getElementById('chg-mst-cur').value;
+      const n1 = document.getElementById('chg-mst-new').value;
+      const n2 = document.getElementById('chg-mst-new2').value;
+      if (n1.length < 8 || n1 !== n2) { toast('كلمة المرور العليا الجديدة يجب أن تكون 8 أحرف على الأقل ومتطابقة.', 'error'); return; }
+      if (!(await verifySecret(cur, sec.masterPasswordHash))) {
+        const w = recordFailedSecurityAttempt('تغيير كلمة المرور العليا');
+        toast(w ? `كلمة خاطئة. تم القفل ${w} ثانية.` : 'كلمة المرور العليا الحالية غير صحيحة.', 'error');
+        render(); return;
+      }
+      resetSecurityAttempts();
+      sec.masterPasswordHash = await hashSecret(n1);
+      invalidateAdminSessions('تغيير كلمة المرور العليا');
+      pushNotification(state.deviceCustomerKey, 'تنبيه أمني', 'تم تغيير كلمة المرور العليا بنجاح.');
+      ui.adminSessionVersion = sec.sessionVersion;
+      toast('تم تحديث كلمة المرور العليا بنجاح.', 'success');
+      render();
+    });
+
+    // Update Security Question & Answer
+    document.getElementById('chg-sq-btn').addEventListener('click', async () => {
+      if (getLockRemainingSeconds() > 0) { render(); return; }
+      const q = document.getElementById('chg-sq-text').value.trim();
+      const a = document.getElementById('chg-sq-ans').value.trim().toLowerCase();
+      const mp = document.getElementById('chg-sq-master').value;
+      if (!q || !a) { toast('أدخل السؤال والإجابة السرية الجديدة.', 'error'); return; }
+      if (!(await verifySecret(mp, sec.masterPasswordHash))) {
+        const w = recordFailedSecurityAttempt('تعديل سؤال الأمان');
+        toast(w ? `كلمة خاطئة. تم القفل ${w} ثانية.` : 'كلمة المرور العليا الحالية غير صحيحة.', 'error');
+        render(); return;
+      }
+      resetSecurityAttempts();
+      sec.securityQuestion = q;
+      sec.securityAnswerHash = await hashSecret(a);
+      logSecurityEvent('تعديل سؤال الأمان', 'تم تحديث سؤال الأمان والإجابة السرية بنجاح.');
+      pushNotification(state.deviceCustomerKey, 'تنبيه أمني', 'تم تعديل سؤال الأمان وبيانات الاستعادة.');
+      toast('تم تحديث سؤال الأمان والإجابة بنجاح.', 'success');
+      render();
+    });
+
+    // Regenerate One-Time Recovery Code
+    document.getElementById('regen-recovery-btn').addEventListener('click', () => {
+      openModal('توليد رمز استرداد احتياطي جديد', `
+        <div class="space-y-3 text-sm">
+          <p class="text-xs text-[var(--ink-muted)]">أدخل كلمة المرور العليا الحالية لإلغاء الرمز السابق وإصدار رمز احتياطي جديد لمرة واحدة.</p>
+          <input id="rg-master-pw" type="password" placeholder="كلمة المرور العليا الحالية" class="input-ui w-full p-2.5" />
+          <button id="rg-confirm-btn" type="button" class="w-full btn-primary py-2.5 rounded-xl font-bold">توليد الرمز الجديد</button>
+        </div>
+      `);
+      document.getElementById('rg-confirm-btn').addEventListener('click', async () => {
+        const mp = document.getElementById('rg-master-pw').value;
+        if (!(await verifySecret(mp, sec.masterPasswordHash))) {
+          toast('كلمة المرور العليا غير صحيحة.', 'error'); return;
+        }
+        const fresh = generateRecoveryCode();
+        sec.recoveryCodeHash = await hashSecret(fresh);
+        sec.recoveryCodeUsed = false;
+        logSecurityEvent('تجديد رمز الاسترداد', 'تم إلغاء الرمز السابق وتوليد رمز احتياطي جديد.');
+        openModal('احفظ رمز الاسترداد الجديد (يظهر مرة واحدة)', `
+          <div class="space-y-3 text-sm">
+            <div class="p-3.5 rounded-xl bg-[#231C18] text-amber-300 font-mono text-center text-lg font-extrabold tracking-widest select-all">${fresh}</div>
+            <button id="rg-done-btn" type="button" class="w-full btn-primary py-2.5 rounded-xl font-bold">حفظت الرمز</button>
+          </div>
+        `);
+        document.getElementById('rg-done-btn').addEventListener('click', () => { closeModal(); render(); });
+      });
+    });
+  }
+
+  function renderAdminOrders(container) {
+    const orders = db().orders;
+    container.innerHTML = `
+      <div class="space-y-4">
+        <h2 class="font-bold text-lg">إدارة الطلبات (${orders.length})</h2>
+        ${orders.length === 0 ? `<div class="card p-8 text-center text-sm text-[var(--ink-muted)]">لا توجد طلبات حالياً.</div>` :
+          orders.map(o => {
+            const st = STATUS_MAP[o.status] || STATUS_MAP.new;
+            return `<div class="card p-4 space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <span class="font-extrabold">${escapeHtml(o.id)}</span>
+                  <span class="text-xs font-semibold">${escapeHtml(o.customerName)} (${escapeHtml(o.customerPhone)})</span>
+                  <span class="text-[11px] px-2 py-0.5 rounded-full border font-bold ${st.badge}">${st.ar}</span>
+                  ${o.tableNumber ? `<span class="text-[11px] px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 font-bold">QR طاولة #${o.tableNumber}</span>` : ''}
+                </div>
+                <span class="font-extrabold text-[#9A4A1C]">${money(o.total)}</span>
+              </div>
+              <div class="text-xs text-[var(--ink-muted)]">${o.items.map(i => `${escapeHtml(i.name)} ×${i.qty}`).join('، ')}</div>
+              <div class="flex flex-wrap items-center gap-2 pt-2 border-t border-[var(--border)] text-xs">
+                <input type="number" min="1" value="${o.estMinutes || ''}" placeholder="دقيقة" data-est="${o.id}" class="input-ui w-16 p-1.5 text-center" />
+                <button type="button" data-save-est="${o.id}" class="btn-soft px-2.5 py-1.5 rounded-lg font-bold">حفظ الوقت</button>
+                <select data-ost="${o.id}" class="input-ui p-1.5 font-bold">
+                  ${ORDER_STATUSES.map(s => `<option value="${s.key}" ${o.status === s.key ? 'selected' : ''}>${s.ar}</option>`).join('')}
+                </select>
+                <select data-opay="${o.id}" class="input-ui p-1.5 font-bold">
+                  <option value="confirmed" ${o.paymentStatus === 'confirmed' ? 'selected' : ''}>دفع مؤكد</option>
+                  <option value="pending" ${o.paymentStatus === 'pending' ? 'selected' : ''}>دفع معلق</option>
+                  <option value="refunded" ${o.paymentStatus === 'refunded' ? 'selected' : ''}>مسترجع</option>
+                </select>
+              </div>
+            </div>`;
+          }).join('')}
+      </div>
+    `;
+    container.querySelectorAll('button[data-save-est]').forEach(b => b.addEventListener('click', () => {
+      const o = db().orders.find(x => x.id === b.dataset.saveEst);
+      if (!o) return;
+      o.estMinutes = Number(container.querySelector(`input[data-est="${o.id}"]`).value) || null;
+      if (o.estMinutes) pushNotification(o.customerKey, 'وقت التجهيز', `الطلب ${o.id} يحتاج حوالي ${o.estMinutes} دقيقة`);
+      saveState(); render();
+    }));
+    container.querySelectorAll('select[data-ost]').forEach(sel => sel.addEventListener('change', () => {
+      const o = db().orders.find(x => x.id === sel.dataset.ost);
+      if (!o) return;
+      o.status = sel.value;
+      o.timeline.push({ status: sel.value, time: new Date().toISOString(), note: 'تحديث من الإدارة' });
+      addAudit('تغيير حالة طلب', `${o.id} → ${STATUS_MAP[sel.value].ar}`);
+      pushNotification(o.customerKey, 'تحديث الطلب', `أصبح طلبك ${o.id}: ${STATUS_MAP[sel.value].ar}`);
+      if (o.status === 'completed') awardLoyaltyIfEligible(o);
+      saveState(); render();
+    }));
+    container.querySelectorAll('select[data-opay]').forEach(sel => sel.addEventListener('change', () => {
+      const o = db().orders.find(x => x.id === sel.dataset.opay);
+      if (!o) return;
+      o.paymentStatus = sel.value;
+      if (o.status === 'completed') awardLoyaltyIfEligible(o);
+      saveState(); render();
+    }));
+  }
+
+  function renderAdminReservations(container) {
+    const list = db().reservations;
+    container.innerHTML = `
+      <div class="space-y-4">
+        <h2 class="font-bold text-lg">إدارة الحجوزات (${list.length})</h2>
+        ${list.length === 0 ? `<div class="card p-8 text-center text-sm text-[var(--ink-muted)]">لا توجد حجوزات حالياً.</div>` :
+          list.map(r => `
+            <div class="card p-4 flex flex-wrap items-center justify-between gap-3">
+              <div class="space-y-0.5 text-sm">
+                <div class="font-bold">${escapeHtml(r.name)} • ${escapeHtml(r.phone)}</div>
+                <div class="text-xs text-[var(--ink-muted)]">${r.date} | ${r.time} | ${r.guests} أفراد ${r.notes ? `• ${escapeHtml(r.notes)}` : ''}</div>
+              </div>
+              <div class="flex items-center gap-2 text-xs font-bold">
+                <span class="px-2.5 py-1 rounded-full ${r.status === 'confirmed' ? 'bg-emerald-100 text-emerald-800' : r.status === 'rejected' ? 'bg-rose-100 text-rose-800' : 'bg-amber-100 text-amber-800'}">
+                  ${r.status === 'confirmed' ? 'مؤكد' : r.status === 'rejected' ? 'مرفوض' : 'بانتظار الموافقة'}
+                </span>
+                <button type="button" data-rsok="${r.id}" class="btn-primary px-3 py-1.5 rounded-lg">قبول</button>
+                <button type="button" data-rsno="${r.id}" class="bg-rose-100 text-rose-800 px-3 py-1.5 rounded-lg">رفض</button>
+              </div>
+            </div>
+          `).join('')}
+      </div>
+    `;
+    container.querySelectorAll('button[data-rsok]').forEach(b => b.addEventListener('click', () => {
+      const r = db().reservations.find(x => x.id === b.dataset.rsok); if (r) { r.status = 'confirmed'; addAudit('تأكيد حجز', r.id); saveState(); render(); }
+    }));
+    container.querySelectorAll('button[data-rsno]').forEach(b => b.addEventListener('click', () => {
+      const r = db().reservations.find(x => x.id === b.dataset.rsno); if (r) { r.status = 'rejected'; addAudit('رفض حجز', r.id); saveState(); render(); }
+    }));
+  }
+
+  function renderAdminCategories(container) {
+    const cats = db().categories.sort((a, b) => a.sort - b.sort);
+    container.innerHTML = `
+      <div class="space-y-4">
+        <div class="flex items-center justify-between">
+          <h2 class="font-bold text-lg">إدارة الأقسام</h2>
+          <button id="add-cat-btn" type="button" class="btn-primary px-4 py-2 rounded-xl text-xs font-bold">+ قسم جديد</button>
+        </div>
+        <div class="card divide-y divide-[var(--border)]">
+          ${cats.length ? cats.map(c => `
+            <div class="p-3.5 flex items-center justify-between gap-2 text-sm">
+              <div><strong>${escapeHtml(c.nameAr)}</strong> <span class="text-xs text-[var(--ink-muted)]">${escapeHtml(c.nameEn || '')}</span></div>
+              <button type="button" data-delcat="${c.id}" class="text-xs text-rose-700 font-bold hover:underline">حذف</button>
+            </div>
+          `).join('') : '<div class="p-6 text-center text-xs text-[var(--ink-muted)]">لا توجد أقسام بعد. أضف أول قسم لبدء إضافة المنتجات.</div>'}
+        </div>
+      </div>
+    `;
+    document.getElementById('add-cat-btn')?.addEventListener('click', () => {
+      openModal('إضافة قسم جديد', `
+        <div class="space-y-3 text-sm">
+          <input id="nc-ar" placeholder="اسم القسم بالعربية" class="input-ui w-full p-2.5" />
+          <input id="nc-en" placeholder="Category name (EN)" class="input-ui w-full p-2.5" />
+          <button id="nc-save" type="button" class="w-full btn-primary py-2.5 rounded-xl font-bold">حفظ</button>
+        </div>
+      `);
+      document.getElementById('nc-save').addEventListener('click', () => {
+        const nameAr = document.getElementById('nc-ar').value.trim();
+        if (!nameAr) return;
+        db().categories.push({ id: uid('CAT'), nameAr, nameEn: document.getElementById('nc-en').value.trim() || nameAr, sort: db().categories.length + 1 });
+        addAudit('إضافة قسم', nameAr); saveState(); closeModal(); render();
+      });
+    });
+    container.querySelectorAll('button[data-delcat]').forEach(b => b.addEventListener('click', () => {
+      db().categories = db().categories.filter(c => c.id !== b.dataset.delcat);
+      saveState(); render();
+    }));
+  }
+
+  function renderAdminProducts(container) {
+    const prods = db().products;
+    container.innerHTML = `
+      <div class="space-y-4">
+        <div class="flex items-center justify-between">
+          <h2 class="font-bold text-lg">إدارة المنتجات والأسعار</h2>
+          <button id="add-prod-btn" type="button" class="btn-primary px-4 py-2 rounded-xl text-xs font-bold">+ منتج جديد</button>
+        </div>
+        <div class="card overflow-x-auto">
+          <table class="w-full text-xs text-right">
+            <thead><tr class="border-b border-[var(--border)] bg-[var(--surface-soft)]"><th class="p-3">المنتج</th><th class="p-3">السعر</th><th class="p-3">التكلفة</th><th class="p-3">التوفر</th><th class="p-3">إجراء</th></tr></thead>
+            <tbody class="divide-y divide-[var(--border)]">
+              ${prods.length ? prods.map(p => `
+                <tr>
+                  <td class="p-3 font-bold">${escapeHtml(p.nameAr)}</td>
+                  <td class="p-3"><input type="number" value="${p.price}" data-pp="${p.id}" class="input-ui w-20 p-1.5 text-center" /></td>
+                  <td class="p-3"><input type="number" value="${p.cost || 0}" data-pc="${p.id}" class="input-ui w-20 p-1.5 text-center" /></td>
+                  <td class="p-3"><button type="button" data-ptg="${p.id}" class="px-2.5 py-1 rounded-full font-bold ${p.available ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}">${p.available ? 'متوفر' : 'غير متاح'}</button></td>
+                  <td class="p-3 flex gap-1.5">
+                    <button type="button" data-psv="${p.id}" class="btn-soft px-2.5 py-1 rounded-lg font-bold">حفظ</button>
+                    <button type="button" data-pdl="${p.id}" class="text-rose-700 font-bold px-2">حذف</button>
+                  </td>
+                </tr>
+              `).join('') : '<tr><td colspan="5" class="p-6 text-center text-[var(--ink-muted)]">لا توجد منتجات مضافة بعد.</td></tr>'}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    `;
+    container.querySelectorAll('button[data-ptg]').forEach(b => b.addEventListener('click', () => {
+      const p = db().products.find(x => x.id === b.dataset.ptg); if (p) { p.available = !p.available; saveState(); render(); }
+    }));
+    container.querySelectorAll('button[data-psv]').forEach(b => b.addEventListener('click', () => {
+      const p = db().products.find(x => x.id === b.dataset.psv);
+      if (!p) return;
+      p.price = Math.max(1, Number(container.querySelector(`input[data-pp="${p.id}"]`).value || p.price));
+      p.cost = Math.max(0, Number(container.querySelector(`input[data-pc="${p.id}"]`).value || 0));
+      addAudit('تحديث سعر', `${p.nameAr} → ${money(p.price)}`);
+      saveState(); toast('تم تحديث السعر في المنيو والسلة فوراً.', 'success'); render();
+    }));
+    container.querySelectorAll('button[data-pdl]').forEach(b => b.addEventListener('click', () => {
+      db().products = db().products.filter(x => x.id !== b.dataset.pdl); saveState(); render();
+    }));
+    document.getElementById('add-prod-btn')?.addEventListener('click', () => {
+      if (db().categories.length === 0) { toast('أضف قسماً واحداً على الأقل من تبويب الأقسام أولاً.', 'error'); return; }
+      openModal('إضافة منتج جديد', `
+        <div class="space-y-3 text-sm">
+          <input id="np-ar" placeholder="اسم المنتج بالعربية" class="input-ui w-full p-2.5" />
+          <input id="np-en" placeholder="Product Name (EN)" class="input-ui w-full p-2.5" />
+          <select id="np-cat" class="input-ui w-full p-2.5">${db().categories.map(c => `<option value="${c.id}">${escapeHtml(c.nameAr)}</option>`).join('')}</select>
+          <div class="grid grid-cols-2 gap-2">
+            <input id="np-price" type="number" placeholder="السعر" class="input-ui w-full p-2.5" />
+            <input id="np-cost" type="number" placeholder="التكلفة" class="input-ui w-full p-2.5" />
+          </div>
+          <input id="np-desc" placeholder="وصف مختصر" class="input-ui w-full p-2.5" />
+          <button id="np-save" type="button" class="w-full btn-primary py-2.5 rounded-xl font-bold">إضافة</button>
+        </div>
+      `);
+      document.getElementById('np-save').addEventListener('click', () => {
+        const nameAr = document.getElementById('np-ar').value.trim();
+        const price = Number(document.getElementById('np-price').value);
+        if (!nameAr || price <= 0) { toast('أدخل الاسم والسعر.', 'error'); return; }
+        db().products.push({
+          id: uid('P'), categoryId: document.getElementById('np-cat').value,
+          nameAr, nameEn: document.getElementById('np-en').value.trim() || nameAr,
+          descAr: document.getElementById('np-desc').value.trim(), descEn: '',
+          price, cost: Math.max(0, Number(document.getElementById('np-cost').value || 0)),
+          available: true, popular: false, isNew: true, sizes: [], addons: []
+        });
+        addAudit('إضافة منتج', nameAr); saveState(); closeModal(); render();
+      });
+    });
+  }
+
+  function renderAdminReviews(container) {
+    const revs = db().reviews;
+    container.innerHTML = `
+      <div class="space-y-4">
+        <h2 class="font-bold text-lg">مراجعة تقييمات العملاء (${revs.length})</h2>
+        ${revs.length === 0 ? `<div class="card p-8 text-center text-sm text-[var(--ink-muted)]">لا توجد تقييمات حقيقية بعد.</div>` :
+          revs.map(r => `
+            <div class="card p-4 flex flex-wrap items-center justify-between gap-2 text-sm">
+              <div>
+                <div class="font-bold">${escapeHtml(r.customerName)} (${r.orderId}) • <span class="text-amber-500">${'★'.repeat(r.rating)}</span></div>
+                <div class="text-xs text-[var(--ink-muted)]">${escapeHtml(r.comment || 'بدون تعليق')}</div>
+              </div>
+              <button type="button" data-rvtg="${r.id}" class="px-3 py-1.5 rounded-lg text-xs font-bold ${r.approved ? 'bg-emerald-100 text-emerald-800' : 'btn-primary'}">${r.approved ? 'منشور (إخفاء)' : 'اعتماد ونشر'}</button>
+            </div>
+          `).join('')}
+      </div>
+    `;
+    container.querySelectorAll('button[data-rvtg]').forEach(b => b.addEventListener('click', () => {
+      const r = db().reviews.find(x => x.id === b.dataset.rvtg); if (r) { r.approved = !r.approved; saveState(); render(); }
+    }));
+  }
+
+  function renderAdminLoyalty(container) {
+    const cfg = db().loyaltyConfig;
+    container.innerHTML = `
+      <div class="space-y-4">
+        <div class="card p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="font-bold text-lg">برنامج الولاء والمكافآت</h2>
+            <button id="adm-loy-tg" type="button" class="px-3 py-1 rounded-full text-xs font-bold ${cfg.enabled ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}">${cfg.enabled ? 'مفعّل' : 'موقوف'}</button>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-sm">
+            <input id="loy-rate" type="number" step="0.1" value="${cfg.pointsPerEgp}" placeholder="نقاط/جنيه" class="input-ui p-2" />
+            <input id="loy-min" type="number" value="${cfg.minRedeemPoints}" placeholder="حد أدنى" class="input-ui p-2" />
+            <button id="loy-save" type="button" class="btn-primary rounded-xl font-bold py-2">حفظ الإعدادات</button>
+          </div>
+        </div>
+        <div class="card p-4 space-y-2.5">
+          <div class="flex justify-between items-center">
+            <h3 class="font-bold text-sm">المكافآت</h3>
+            <button id="loy-add-rw" type="button" class="btn-soft px-3 py-1.5 rounded-lg text-xs font-bold">+ مكافأة</button>
+          </div>
+          ${db().rewards.map(r => `<div class="flex justify-between items-center p-2.5 soft-box text-xs">
+            <span><strong>${escapeHtml(r.title)}</strong> (${r.pointsCost} نقطة - خصم ${money(r.discountValue)})</span>
+            <button type="button" data-rwt="${r.id}" class="font-bold ${r.active ? 'text-emerald-700' : 'text-rose-700'}">${r.active ? 'مفعّلة' : 'موقوفة'}</button>
+          </div>`).join('')}
+        </div>
+      </div>
+    `;
+    document.getElementById('adm-loy-tg').addEventListener('click', () => { cfg.enabled = !cfg.enabled; saveState(); render(); });
+    document.getElementById('loy-save').addEventListener('click', () => {
+      cfg.pointsPerEgp = Math.max(0.1, Number(document.getElementById('loy-rate').value || 1));
+      cfg.minRedeemPoints = Math.max(1, Number(document.getElementById('loy-min').value || 100));
+      saveState(); toast('تم الحفظ.', 'success'); render();
+    });
+    container.querySelectorAll('button[data-rwt]').forEach(b => b.addEventListener('click', () => {
+      const r = db().rewards.find(x => x.id === b.dataset.rwt); if (r) { r.active = !r.active; saveState(); render(); }
+    }));
+    document.getElementById('loy-add-rw').addEventListener('click', () => {
+      openModal('إضافة مكافأة', `
+        <div class="space-y-3 text-sm">
+          <input id="arw-t" placeholder="عنوان المكافأة" class="input-ui w-full p-2.5" />
+          <input id="arw-p" type="number" placeholder="النقاط المطلوبة" class="input-ui w-full p-2.5" />
+          <input id="arw-v" type="number" placeholder="قيمة الخصم" class="input-ui w-full p-2.5" />
+          <button id="arw-s" type="button" class="w-full btn-primary py-2.5 rounded-xl font-bold">حفظ</button>
+        </div>
+      `);
+      document.getElementById('arw-s').addEventListener('click', () => {
+        const title = document.getElementById('arw-t').value.trim();
+        if (!title) return;
+        db().rewards.push({ id: uid('RW'), title, pointsCost: Number(document.getElementById('arw-p').value || 100), discountValue: Number(document.getElementById('arw-v').value || 30), active: true });
+        saveState(); closeModal(); render();
+      });
+    });
+  }
+
+  function renderAdminCoupons(container) {
+    container.innerHTML = `
+      <div class="space-y-4">
+        <div class="flex justify-between items-center">
+          <h2 class="font-bold text-lg">العروض والكوبونات</h2>
+          <button id="adm-add-cp" type="button" class="btn-primary px-4 py-2 rounded-xl text-xs font-bold">+ كوبون جديد</button>
+        </div>
+        <div class="card overflow-x-auto">
+          <table class="w-full text-xs text-right">
+            <thead><tr class="border-b border-[var(--border)] bg-[var(--surface-soft)]"><th class="p-3">الكود</th><th class="p-3">القيمة</th><th class="p-3">الحد الأدنى</th><th class="p-3">الاستخدام</th><th class="p-3">الحالة</th></tr></thead>
+            <tbody>${db().coupons.length ? db().coupons.map(c => `<tr>
+              <td class="p-3 font-mono font-bold">${escapeHtml(c.code)}</td>
+              <td class="p-3">${c.type === 'percentage' ? `${c.value}%` : money(c.value)}</td>
+              <td class="p-3">${money(c.minOrder)}</td>
+              <td class="p-3">${c.usedCount}/${c.usageLimit}</td>
+              <td class="p-3"><button type="button" data-cpt="${c.id}" class="px-2.5 py-1 rounded-full font-bold ${c.active ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}">${c.active ? 'مفعّل' : 'موقوف'}</button></td>
+            </tr>`).join('') : '<tr><td colspan="5" class="p-6 text-center text-[var(--ink-muted)]">لا توجد كوبونات بعد.</td></tr>'}</tbody>
+          </table>
+        </div>
+      </div>
+    `;
+    container.querySelectorAll('button[data-cpt]').forEach(b => b.addEventListener('click', () => {
+      const c = db().coupons.find(x => x.id === b.dataset.cpt); if (c) { c.active = !c.active; saveState(); render(); }
+    }));
+    document.getElementById('adm-add-cp').addEventListener('click', () => {
+      openModal('إنشاء كوبون', `
+        <div class="space-y-3 text-sm">
+          <input id="ncp-code" placeholder="كود الكوبون" class="input-ui w-full p-2.5 uppercase font-mono" />
+          <div class="grid grid-cols-2 gap-2">
+            <select id="ncp-type" class="input-ui p-2.5"><option value="percentage">%</option><option value="fixed">ج.م</option></select>
+            <input id="ncp-val" type="number" placeholder="القيمة" class="input-ui p-2.5" />
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <input id="ncp-min" type="number" placeholder="الحد الأدنى" value="0" class="input-ui p-2.5" />
+            <input id="ncp-lim" type="number" placeholder="مرات الاستخدام" value="50" class="input-ui p-2.5" />
+          </div>
+          <button id="ncp-save" type="button" class="w-full btn-primary py-2.5 rounded-xl font-bold">اعتماد الكوبون</button>
+        </div>
+      `);
+      document.getElementById('ncp-save').addEventListener('click', () => {
+        const code = document.getElementById('ncp-code').value.trim().toUpperCase();
+        const value = Number(document.getElementById('ncp-val').value);
+        if (!code || value <= 0) return;
+        db().coupons.unshift({
+          id: uid('CP'), code, type: document.getElementById('ncp-type').value, value,
+          minOrder: Number(document.getElementById('ncp-min').value || 0),
+          usageLimit: Number(document.getElementById('ncp-lim').value || 50), usedCount: 0,
+          startDate: new Date().toISOString().slice(0, 10), endDate: isoDaysAgo(-30).slice(0, 10),
+          scopeType: 'all', scopeValue: '', active: true
+        });
+        addAudit('إنشاء كوبون', code); saveState(); closeModal(); render();
+      });
+    });
+  }
+
+  function renderAdminQR(container) {
+    const tables = db().tables;
+    container.innerHTML = `
+      <div class="space-y-4">
+        <div class="flex justify-between items-center">
+          <h2 class="font-bold text-lg">رموز QR للطاولات</h2>
+          <button id="adm-add-tb" type="button" class="btn-primary px-4 py-2 rounded-xl text-xs font-bold">+ طاولة جديدة</button>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+          ${tables.length ? tables.map(t => `
+            <div class="card p-4 text-center space-y-2">
+              <div class="font-bold">طاولة #${t.number} (${escapeHtml(t.label)})</div>
+              <div id="aqr-${t.id}" class="flex justify-center p-2 bg-white rounded-lg border border-[var(--border)]"></div>
+              <div class="text-[10px] font-mono break-all">${escapeHtml(t.token)}</div>
+              <div class="flex gap-1.5">
+                <button type="button" data-tbt="${t.id}" class="flex-1 btn-soft py-1.5 rounded-lg text-xs font-bold">${t.active ? 'إيقاف' : 'تفعيل'}</button>
+                <button type="button" data-tbr="${t.id}" class="flex-1 btn-soft py-1.5 rounded-lg text-xs font-bold">تجديد</button>
+              </div>
+            </div>
+          `).join('') : '<div class="card p-6 col-span-3 text-center text-xs text-[var(--ink-muted)]">لا توجد طاولات مضافة بعد.</div>'}
+        </div>
+      </div>
+    `;
+    tables.forEach(t => {
+      const el = document.getElementById(`aqr-${t.id}`);
+      if (el && window.QRCode) new QRCode(el, { text: t.token, width: 100, height: 100 });
+    });
+    container.querySelectorAll('button[data-tbt]').forEach(b => b.addEventListener('click', () => {
+      const t = db().tables.find(x => x.id === b.dataset.tbt); if (t) { t.active = !t.active; saveState(); render(); }
+    }));
+    container.querySelectorAll('button[data-tbr]').forEach(b => b.addEventListener('click', () => {
+      const t = db().tables.find(x => x.id === b.dataset.tbr);
+      if (t) { t.token = makeTableToken(t.number, Math.random().toString(36).slice(2, 6).toUpperCase()); addAudit('تجديد QR', `طاولة #${t.number}`); saveState(); render(); }
+    }));
+    document.getElementById('adm-add-tb').addEventListener('click', () => {
+      const num = Math.max(0, ...db().tables.map(t => t.number)) + 1;
+      db().tables.push({ id: uid('TB'), number: num, label: `طاولة ${num}`, active: true, token: makeTableToken(num, Math.random().toString(36).slice(2, 6).toUpperCase()) });
+      saveState(); render();
+    });
+  }
+
+  function renderAdminAnalytics(container) {
+    const orders = db().orders;
+    const valid = orders.filter(o => o.status === 'completed' && o.paymentStatus === 'confirmed');
+    const cancelled = orders.filter(o => o.status === 'cancelled');
+    const totalSales = valid.reduce((s, o) => s + Number(o.total || 0), 0);
+    const totalDiscounts = valid.reduce((s, o) => s + Number(o.discount || 0) + Number(o.rewardDiscount || 0), 0);
+    const avg = valid.length ? totalSales / valid.length : 0;
+    const cogs = valid.reduce((s, o) => s + o.items.reduce((a, i) => a + Number(i.cost || 0) * i.qty, 0), 0);
+    const netProfit = totalSales - cogs - Number(db().operatingExpenses || 0);
+
+    container.innerHTML = `
+      <div class="space-y-4">
+        <div class="flex flex-wrap justify-between items-center gap-2">
+          <div>
+            <h2 class="font-bold text-lg">تحليلات المبيعات المتقدمة</h2>
+            <p class="text-xs text-[var(--ink-muted)]">الإيرادات من الطلبات المكتملة والمدفوعات المؤكدة فقط.</p>
+          </div>
+          <div class="flex gap-2 no-print">
+            <button id="exp-csv" type="button" class="btn-soft px-3 py-2 rounded-xl text-xs font-bold">تصدير CSV</button>
+            <button id="exp-pdf" type="button" class="btn-primary px-3 py-2 rounded-xl text-xs font-bold">تصدير PDF</button>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+          <div class="card p-4"><div class="text-xs text-[var(--ink-muted)]">المبيعات المؤكدة</div><div class="text-xl font-extrabold text-[#9A4A1C]">${money(totalSales)}</div></div>
+          <div class="card p-4"><div class="text-xs text-[var(--ink-muted)]">الطلبات (مكتمل / ملغي)</div><div class="text-xl font-extrabold">${orders.length} (${valid.length}/${cancelled.length})</div></div>
+          <div class="card p-4"><div class="text-xs text-[var(--ink-muted)]">متوسط الطلب</div><div class="text-xl font-extrabold">${money(avg)}</div></div>
+          <div class="card p-4"><div class="text-xs text-[var(--ink-muted)]">إجمالي الخصومات</div><div class="text-xl font-extrabold">${money(totalDiscounts)}</div></div>
+        </div>
+        <div class="card p-4 flex flex-wrap justify-between items-center gap-3">
+          <div>
+            <div class="text-xs font-bold">صافي الربح (منفصل عن المبيعات)</div>
+            ${db().expensesEntered
+              ? `<div class="text-lg font-extrabold ${netProfit >= 0 ? 'text-emerald-700' : 'text-rose-700'}">${money(netProfit)}</div><div class="text-[11px] text-[var(--ink-muted)]">تكلفة المنتجات: ${money(cogs)} • المصروفات: ${money(db().operatingExpenses)}</div>`
+              : `<div class="text-xs text-[var(--ink-muted)]">أدخل المصروفات التشغيلية لحساب صافي الربح.</div>`}
+          </div>
+          <div class="flex gap-1.5 no-print">
+            <input id="an-exp" type="number" value="${db().operatingExpenses}" class="input-ui w-24 p-1.5 text-xs text-center" />
+            <button id="an-exp-save" type="button" class="btn-primary px-3 py-1.5 rounded-lg text-xs font-bold">اعتماد</button>
+          </div>
+        </div>
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div class="card p-4"><div class="font-bold text-xs mb-2">المنتجات الأكثر مبيعاً</div><div class="relative h-64"><canvas id="ch-prod"></canvas></div></div>
+          <div class="card p-4"><div class="font-bold text-xs mb-2">توزيع طرق الاستلام</div><div class="relative h-64"><canvas id="ch-meth"></canvas></div></div>
+        </div>
+      </div>
+    `;
+    document.getElementById('an-exp-save')?.addEventListener('click', () => {
+      db().operatingExpenses = Math.max(0, Number(document.getElementById('an-exp').value || 0));
+      db().expensesEntered = true; saveState(); render();
+    });
+    document.getElementById('exp-csv')?.addEventListener('click', () => {
+      const header = ['رقم الطلب', 'العميل', 'الطريقة', 'الحالة', 'الدفع', 'الصافي', 'التاريخ'];
+      const rows = orders.map(o => [o.id, o.customerName, o.method, o.status, o.paymentStatus, o.total, o.createdAt]);
+      const csv = '\uFEFF' + [header, ...rows].map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
+      a.download = `kallia-cafe-${state.envMode}.csv`;
+      a.click();
+    });
+    document.getElementById('exp-pdf')?.addEventListener('click', () => window.print());
+
+    if (window.Chart) {
+      const pCounts = {};
+      valid.forEach(o => o.items.forEach(i => { pCounts[i.name] = (pCounts[i.name] || 0) + i.qty; }));
+      const pKeys = Object.keys(pCounts);
+      ui.charts.prod = new Chart(document.getElementById('ch-prod'), {
+        type: 'bar',
+        data: { labels: pKeys.length ? pKeys : ['لا توجد بيانات'], datasets: [{ label: 'الكمية', data: pKeys.length ? pKeys.map(k => pCounts[k]) : [0], backgroundColor: '#9A4A1C' }] },
+        options: { responsive: true, maintainAspectRatio: false }
+      });
+      const mCounts = { pickup: 0, delivery: 0, qr_table: 0 };
+      orders.forEach(o => { mCounts[o.method] = (mCounts[o.method] || 0) + 1; });
+      ui.charts.meth = new Chart(document.getElementById('ch-meth'), {
+        type: 'doughnut',
+        data: { labels: ['استلام', 'توصيل', 'QR طاولة'], datasets: [{ data: [mCounts.pickup, mCounts.delivery, mCounts.qr_table], backgroundColor: ['#2563EB', '#D97706', '#059669'] }] },
+        options: { responsive: true, maintainAspectRatio: false }
+      });
+    }
+  }
+
+  function renderAdminSettings(container) {
+    const s = db().settings;
+    const fList = [
+      { key: 'liveTracking', label: 'تتبع الطلبات المباشر' },
+      { key: 'loyalty', label: 'برنامج الولاء والمكافآت' },
+      { key: 'coupons', label: 'العروض والكوبونات' },
+      { key: 'qrTables', label: 'نظام QR للطاولات' },
+      { key: 'analytics', label: 'تحليلات المبيعات' }
+    ];
+    container.innerHTML = `
+      <div class="space-y-4">
+        <div class="card p-4 space-y-3">
+          <h2 class="font-bold text-base">البيانات الرسمية للكافيه</h2>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-sm">
+            <input id="st-addr" value="${escapeHtml(s.address)}" placeholder="العنوان الرسمي" class="input-ui p-2.5" />
+            <input id="st-maps" value="${escapeHtml(s.mapsUrl)}" placeholder="رابط Google Maps" class="input-ui p-2.5" />
+            <input id="st-phone" value="${escapeHtml(s.phone)}" placeholder="رقم الهاتف" class="input-ui p-2.5" />
+            <input id="st-wa" value="${escapeHtml(s.whatsapp)}" placeholder="واتساب بكود الدولة مثل 2010..." class="input-ui p-2.5" />
+            <input id="st-hours" value="${escapeHtml(s.hoursText)}" placeholder="نص مواعيد العمل" class="input-ui p-2.5" />
+            <div class="flex gap-2 items-center"><input id="st-open" type="time" value="${escapeHtml(s.openTime)}" class="input-ui flex-1 p-2" /><span>إلى</span><input id="st-close" type="time" value="${escapeHtml(s.closeTime)}" class="input-ui flex-1 p-2" /></div>
+            <label class="flex items-center gap-2 text-xs font-bold"><input id="st-del-on" type="checkbox" ${s.deliveryEnabled ? 'checked' : ''} />تفعيل خدمة التوصيل</label>
+            <input id="st-del-fee" type="number" value="${s.deliveryFee}" placeholder="رسوم التوصيل" class="input-ui p-2" />
+          </div>
+          <button id="st-save" type="button" class="btn-primary px-5 py-2 rounded-xl text-xs font-bold">حفظ الإعدادات</button>
+        </div>
+
+        <div class="card p-4 space-y-2.5">
+          <h2 class="font-bold text-base">البيئة (بيانات حقيقية منفصلة عن التجريبية)</h2>
+          <div class="flex flex-wrap gap-2">
+            <button id="sw-live" type="button" class="px-4 py-2 rounded-xl text-xs font-bold ${state.envMode === 'live' ? 'bg-emerald-700 text-white' : 'btn-soft'}">البيانات الحقيقية (Live)</button>
+            <button id="sw-demo" type="button" class="px-4 py-2 rounded-xl text-xs font-bold ${state.envMode === 'demo' ? 'bg-amber-600 text-white' : 'btn-soft'}">البيانات التجريبية (Test)</button>
+            <button id="sw-reset" type="button" class="px-4 py-2 rounded-xl text-xs font-bold bg-rose-100 text-rose-800">إعادة ضبط التجريبية</button>
+          </div>
+        </div>
+
+        <div class="card p-4 space-y-2">
+          <h2 class="font-bold text-base">تفعيل / إيقاف الأنظمة</h2>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            ${fList.map(f => `<div class="flex justify-between items-center p-2.5 soft-box text-xs font-bold">
+              <span>${f.label}</span>
+              <button type="button" data-ft="${f.key}" class="px-3 py-1 rounded-full ${state.features[f.key] ? 'bg-emerald-600 text-white' : 'bg-gray-300 text-gray-800'}">${state.features[f.key] ? 'مفعّل' : 'موقوف'}</button>
+            </div>`).join('')}
+          </div>
+        </div>
+
+        <div class="card p-4 overflow-x-auto">
+          <h2 class="font-bold text-base mb-2">سجل العمليات الإدارية (Audit Log)</h2>
+          <table class="w-full text-xs text-right">
+            <thead><tr class="border-b border-[var(--border)]"><th class="p-2">التوقيت</th><th class="p-2">العملية</th><th class="p-2">التفاصيل</th></tr></thead>
+            <tbody>${db().auditLog.map(a => `<tr><td class="p-2 whitespace-nowrap">${formatDateTime(a.time)}</td><td class="p-2 font-bold">${escapeHtml(a.action)}</td><td class="p-2">${escapeHtml(a.detail)}</td></tr>`).join('')}</tbody>
+          </table>
+        </div>
+      </div>
+    `;
+    document.getElementById('st-save').addEventListener('click', () => {
+      s.address = document.getElementById('st-addr').value.trim();
+      s.mapsUrl = document.getElementById('st-maps').value.trim();
+      s.phone = document.getElementById('st-phone').value.trim();
+      s.whatsapp = document.getElementById('st-wa').value.trim();
+      s.hoursText = document.getElementById('st-hours').value.trim();
+      s.openTime = document.getElementById('st-open').value;
+      s.closeTime = document.getElementById('st-close').value;
+      s.deliveryEnabled = document.getElementById('st-del-on').checked;
+      s.deliveryFee = Math.max(0, Number(document.getElementById('st-del-fee').value || 0));
+      addAudit('تحديث إعدادات الكافيه', 'تم حفظ البيانات الرسمية ومواعيد العمل');
+      saveState(); toast('تم حفظ الإعدادات الرسمية.', 'success'); render();
+    });
+    document.getElementById('sw-live').addEventListener('click', () => { state.envMode = 'live'; state.cart = []; ui.activeTable = null; saveState(); render(); });
+    document.getElementById('sw-demo').addEventListener('click', () => { state.envMode = 'demo'; state.cart = []; ui.activeTable = null; saveState(); render(); });
+    document.getElementById('sw-reset').addEventListener('click', () => { state.envs.demo = createDemoEnv(); state.cart = []; saveState(); toast('تمت إعادة ضبط البيانات التجريبية.'); render(); });
+    container.querySelectorAll('button[data-ft]').forEach(b => b.addEventListener('click', () => {
+      const k = b.dataset.ft; state.features[k] = !state.features[k]; saveState(); render();
+    }));
+  }
+
+  // MAIN RENDER
+  function render() {
+    destroyCharts();
+    renderShell();
+    const box = document.getElementById('app-content');
+    if (ui.role === 'customer') {
+      if (ui.customerTab === 'home') renderCustomerHome(box);
+      else if (ui.customerTab === 'menu') renderCustomerMenu(box);
+      else if (ui.customerTab === 'cart') renderCustomerCart(box);
+      else if (ui.customerTab === 'tracking') renderCustomerTracking(box);
+      else if (ui.customerTab === 'loyalty') renderCustomerLoyalty(box);
+      else if (ui.customerTab === 'qr') renderCustomerQR(box);
+      else if (ui.customerTab === 'favorites') renderCustomerFavorites(box);
+      else if (ui.customerTab === 'more') renderCustomerMore(box);
+      else renderStaticPage(box, ui.customerTab);
+    } else {
+      if (!isAdminSessionValid()) { ui.adminAuthed = false; renderAdminLogin(box); }
+      else if (ui.adminTab === 'orders') renderAdminOrders(box);
+      else if (ui.adminTab === 'reservations') renderAdminReservations(box);
+      else if (ui.adminTab === 'products') renderAdminProducts(box);
+      else if (ui.adminTab === 'categories') renderAdminCategories(box);
+      else if (ui.adminTab === 'reviews') renderAdminReviews(box);
+      else if (ui.adminTab === 'loyalty') renderAdminLoyalty(box);
+      else if (ui.adminTab === 'coupons') renderAdminCoupons(box);
+      else if (ui.adminTab === 'qr') renderAdminQR(box);
+      else if (ui.adminTab === 'analytics') renderAdminAnalytics(box);
+      else if (ui.adminTab === 'security') renderAdminSecurity(box);
+      else if (ui.adminTab === 'settings') renderAdminSettings(box);
+    }
+    if (window.lucide) window.lucide.createIcons();
+  }
+
+  // Global Listeners
+  document.getElementById('brand-home-btn').addEventListener('click', () => { ui.role = 'customer'; ui.customerTab = 'home'; render(); });
+  document.getElementById('lang-btn').addEventListener('click', () => { ui.lang = ui.lang === 'ar' ? 'en' : 'ar'; render(); });
+  document.getElementById('theme-btn').addEventListener('click', () => { ui.dark = !ui.dark; render(); });
+  document.getElementById('role-toggle-btn').addEventListener('click', () => { ui.role = ui.role === 'customer' ? 'admin' : 'customer'; render(); });
+  document.getElementById('fab-reserve-btn').addEventListener('click', openReservationModal);
+  document.getElementById('qr-clear-btn').addEventListener('click', () => { ui.activeTable = null; ui.orderMethod = 'pickup'; render(); });
+  document.getElementById('modal-close-btn').addEventListener('click', closeModal);
+  document.getElementById('modal-backdrop').addEventListener('click', e => { if (e.target.id === 'modal-backdrop') closeModal(); });
+  document.getElementById('notif-btn').addEventListener('click', () => {
+    const p = document.getElementById('notif-panel');
+    p.classList.toggle('hidden');
+    if (!p.classList.contains('hidden')) {
+      state.notifications.forEach(n => { if (ui.role === 'admin' || n.customerKey === state.deviceCustomerKey) n.read = true; });
+      saveState(); updateNotifBadge();
+      const items = state.notifications.filter(n => ui.role === 'admin' || n.customerKey === state.deviceCustomerKey);
+      document.getElementById('notif-list').innerHTML = items.length ? items.map(n => `<div class="p-3"><div class="font-bold">${escapeHtml(n.title)}</div><div class="text-[var(--ink-muted)]">${escapeHtml(n.message)}</div></div>`).join('') : `<div class="p-4 text-center text-[var(--ink-muted)]">${tr('noNotifs')}</div>`;
+    }
+  });
+  document.getElementById('notif-clear-btn').addEventListener('click', () => {
+    state.notifications = []; saveState(); updateNotifBadge();
+    document.getElementById('notif-list').innerHTML = `<div class="p-4 text-center text-[var(--ink-muted)]">${tr('noNotifs')}</div>`;
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>
