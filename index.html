@@ -190,6 +190,7 @@
   const SUPABASE_KEY = 'sb_publishable_0im2722I2muoj5k137idxA_xkLNuiiV';
   let cloudStatus = 'connecting'; // 'connected' | 'local' | 'connecting'
   let cloudLastUpdated = '';
+  let cloudLastError = '';
   let cloudSaveTimer = null;
   let cloudPollTimer = null;
   // Section 26: Zero hardcoded default passwords — owner creates secrets on first-time setup
@@ -643,6 +644,7 @@
     } else if (cloudStatus === 'local') {
       el.textContent = ui.lang === 'ar' ? 'محلي' : 'Local';
       el.className = 'text-[10px] px-2 py-0.5 rounded-full font-bold border bg-amber-500/20 text-amber-200 border-amber-400/40';
+      if (cloudLastError) el.title = cloudLastError;
     } else {
       el.textContent = ui.lang === 'ar' ? 'اتصال...' : 'Sync...';
       el.className = 'text-[10px] px-2 py-0.5 rounded-full font-bold border bg-white/10 text-amber-200 border-white/20';
@@ -680,7 +682,6 @@
         headers: {
           'Content-Type': 'application/json',
           'apikey': SUPABASE_KEY,
-          'Authorization': `Bearer ${SUPABASE_KEY}`,
           'Prefer': 'resolution=merge-duplicates,return=minimal'
         },
         body: JSON.stringify({ id: 'main', data: getSharedCloudPayload(), updated_at: nowIso })
@@ -688,11 +689,14 @@
       if (res.ok) {
         cloudStatus = 'connected';
         cloudLastUpdated = nowIso;
+        cloudLastError = '';
       } else {
         cloudStatus = 'local';
+        cloudLastError = 'HTTP ' + res.status;
       }
-    } catch {
+    } catch (e) {
       cloudStatus = 'local';
+      cloudLastError = e && e.message ? e.message : 'Network error';
     }
     updateCloudBadge();
   }
@@ -702,12 +706,12 @@
     try {
       const res = await fetch(`${SUPABASE_URL}/rest/v1/kallia_cafe_state?id=eq.main&select=data,updated_at`, {
         headers: {
-          'apikey': SUPABASE_KEY,
-          'Authorization': `Bearer ${SUPABASE_KEY}`
+          'apikey': SUPABASE_KEY
         }
       });
       if (!res.ok) {
         cloudStatus = 'local';
+        cloudLastError = 'HTTP ' + res.status;
         updateCloudBadge();
         return;
       }
@@ -723,8 +727,9 @@
         cloudStatus = 'connected';
         if (isInitial) await pushStateToCloud();
       }
-    } catch {
+    } catch (e) {
       cloudStatus = 'local';
+      cloudLastError = e && e.message ? e.message : 'Network error';
     }
     updateCloudBadge();
   }
