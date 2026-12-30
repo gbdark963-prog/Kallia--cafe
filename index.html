@@ -4,6 +4,28 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Kallia Cafe | كاليا كافيه</title>
+  <meta name="description" content="الموقع والتطبيق الرسمي لمقهى كاليا كافيه (Kallia Cafe) — استعرض المنيو، اطلب عبر واتساب، واحجز طاولتك بسهولة.">
+  <meta name="theme-color" content="#1F1A17">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Kallia Cafe">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Kallia Cafe | كاليا كافيه">
+  <meta property="og:description" content="اطلب مشروباتك وحلوياتك المفضلة واحجز طاولتك بسهولة من كاليا كافيه.">
+  <meta property="og:url" content="https://gbdark963-prog.github.io/Kallia--cafe/">
+  <meta property="og:image" content="https://gbdark963-prog.github.io/Kallia--cafe/icon-512.png">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" type="image/png" href="./icon-192.png">
+  <link rel="apple-touch-icon" href="./icon-192.png">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "CafeOrCoffeeShop",
+    "name": "Kallia Cafe | كاليا كافيه",
+    "url": "https://gbdark963-prog.github.io/Kallia--cafe/",
+    "image": "https://gbdark963-prog.github.io/Kallia--cafe/icon-512.png",
+    "priceRange": "EGP"
+  }
+  </script>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
@@ -82,6 +104,19 @@
       .no-print { display: none !important; }
       body { background: #fff !important; color: #000 !important; }
       .card { box-shadow: none !important; border: 1px solid #ddd !important; break-inside: avoid; }
+    }
+  
+    /* Phase 1: Accessibility & prefers-reduced-motion */
+    button, a[role="button"], select, input[type="submit"], .btn-primary, .btn-soft {
+      min-height: 44px;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
     }
   </style>
 </head>
@@ -185,6 +220,62 @@
   'use strict';
 
   const STORAGE_KEY = 'kallia_cafe_unified_v2';
+
+  // Phase 1 Helpers: Digit normalization, Egyptian phone validation, Africa/Cairo time, PWA SW
+  function normalizeDigits(str) {
+    if (str == null) return '';
+    return String(str)
+      .replace(/[\u0660-\u0669]/g, (d) => String(d.charCodeAt(0) - 0x0660))
+      .replace(/[\u06F0-\u06F9]/g, (d) => String(d.charCodeAt(0) - 0x06F0));
+  }
+
+  function normalizeEgyptPhone(raw) {
+    const digits = normalizeDigits(raw).replace(/[^\d+]/g, '');
+    let cleaned = digits.replace(/\+/g, '');
+    if (cleaned.startsWith('0020')) cleaned = cleaned.slice(2);
+    if (cleaned.startsWith('201') && cleaned.length === 12) return { ok: true, value: '+' + cleaned };
+    if (cleaned.startsWith('01') && cleaned.length === 11) return { ok: true, value: '+2' + cleaned };
+    if (cleaned.startsWith('1') && cleaned.length === 10) return { ok: true, value: '+20' + cleaned };
+    return { ok: false, value: digits };
+  }
+
+  function formatCairoTime(dateInput, locale) {
+    try {
+      const d = dateInput ? new Date(dateInput) : new Date();
+      return new Intl.DateTimeFormat(locale || (typeof ui !== 'undefined' && ui.lang === 'en' ? 'en-EG' : 'ar-EG'), {
+        timeZone: 'Africa/Cairo',
+        year: 'numeric', month: '2-digit', day: '2-digit',
+        hour: '2-digit', minute: '2-digit', hour12: true
+      }).format(d);
+    } catch {
+      return String(dateInput || '');
+    }
+  }
+
+  // Expose Phase 1 helpers safely on window for validation & future phases
+  window.KalliaUtils = { normalizeDigits, normalizeEgyptPhone, formatCairoTime };
+
+  // Safe PWA Service Worker registration (relative path for GitHub Pages /Kallia--cafe/)
+  if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./sw.js').then((reg) => {
+        reg.addEventListener('updatefound', () => {
+          const nw = reg.installing;
+          if (!nw) return;
+          nw.addEventListener('statechange', () => {
+            if (nw.state === 'installed' && navigator.serviceWorker.controller) {
+              try {
+                if (typeof showToast === 'function') {
+                  showToast('يتوفر تحديث جديد للتطبيق — أعد فتح الصفحة لتطبيقه.', 'info');
+                }
+              } catch {}
+            }
+          });
+        });
+      }).catch(() => {});
+    });
+  }
+
   // Cloud Sync (Supabase REST API)
   const SUPABASE_URL = 'https://ifjuyglzhkyghhapkctw.supabase.co';
   const SUPABASE_KEY = 'sb_publishable_0im2722I2muoj5k137idxA_xkLNuiiV';
