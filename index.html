@@ -197,6 +197,38 @@
     <span id="fab-reserve-label">حجز طاولة</span>
   </button>
 
+  <!-- Kallia Smart Assistant (Local Site-Data-Only Chat) -->
+  <button id="kallia-ai-fab" type="button" class="no-print fixed bottom-20 md:bottom-6 right-4 z-40 bg-gradient-to-l from-[#2E221B] to-[#5C3A21] hover:from-[#3A271C] hover:to-[#6E472A] text-amber-200 border border-amber-400/60 px-3.5 py-3 rounded-full shadow-xl flex items-center gap-2 text-xs font-extrabold transition">
+    <i data-lucide="sparkles" class="w-4 h-4 text-amber-400"></i>
+    <span id="kallia-ai-fab-label">اسأل كاليا</span>
+  </button>
+
+  <div id="kallia-ai-panel" class="no-print hidden fixed bottom-36 md:bottom-20 right-3 left-3 sm:left-auto sm:w-[370px] max-h-[68vh] z-50 card shadow-2xl border border-amber-500/40 flex flex-col overflow-hidden">
+    <div class="bg-gradient-to-l from-[#231C18] to-[#5C3A21] text-white px-4 py-3 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2 min-w-0">
+        <div class="w-8 h-8 rounded-full bg-amber-500/20 border border-amber-400/50 flex items-center justify-center shrink-0">
+          <i data-lucide="sparkles" class="w-4 h-4 text-amber-300"></i>
+        </div>
+        <div class="min-w-0">
+          <div class="text-sm font-extrabold truncate" id="kallia-ai-title">مساعد كاليا الذكي</div>
+          <div class="text-[10px] text-amber-200/85 truncate" id="kallia-ai-sub">يجيب من معلومات الموقع الحقيقية فقط</div>
+        </div>
+      </div>
+      <div class="flex items-center gap-1">
+        <button id="kallia-ai-clear" type="button" class="p-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-[10px] font-bold" title="مسح المحادثة">مسح</button>
+        <button id="kallia-ai-close" type="button" class="p-1.5 rounded-lg bg-white/10 hover:bg-white/20" aria-label="إغلاق">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+    </div>
+    <div id="kallia-ai-chips" class="px-3 py-2 bg-[var(--surface-soft)] border-b border-[var(--border)] flex gap-1.5 overflow-x-auto text-[11px] font-bold whitespace-nowrap"></div>
+    <div id="kallia-ai-messages" class="flex-1 overflow-y-auto p-3 space-y-2.5 text-xs sm:text-sm min-h-[180px] max-h-[40vh]"></div>
+    <form id="kallia-ai-form" class="p-2.5 border-t border-[var(--border)] bg-[var(--surface)] flex items-center gap-2">
+      <input id="kallia-ai-input" type="text" maxlength="200" placeholder="اسأل عن المنيو، المواعيد، الأسعار، الحجز..." class="input-ui flex-1 px-3 py-2 text-xs sm:text-sm rounded-xl" autocomplete="off">
+      <button type="submit" class="bg-amber-500 hover:bg-amber-600 text-[#1F1A17] px-3.5 py-2 rounded-xl font-extrabold text-xs shrink-0">إرسال</button>
+    </form>
+  </div>
+
   <!-- Mobile Bottom Navigation (Home / Menu / Cart / More per Section 13) -->
   <nav id="bottom-nav" class="no-print md:hidden fixed bottom-0 inset-x-0 z-40 border-t border-[var(--border)]" style="background: var(--surface);">
     <div id="bottom-nav-inner" class="grid grid-cols-4 h-16 text-[11px] font-bold"></div>
@@ -902,6 +934,10 @@
     document.getElementById('modal-body').innerHTML = html;
     document.getElementById('modal-backdrop').classList.remove('hidden');
     if (typeof updateInstallBtn === 'function') updateInstallBtn();
+    if (document.getElementById('kallia-ai-fab-label')) {
+      const isArAi = ui.lang === 'ar';
+      document.getElementById('kallia-ai-fab-label').textContent = isArAi ? 'اسأل كاليا' : 'Ask AI';
+    }
     if (window.lucide) window.lucide.createIcons();
   }
 
@@ -3963,6 +3999,305 @@
       }
     }
     showShareFallbackModal(url, shareText);
+  });
+
+  // =========================================================================
+  // Kallia Smart Assistant (100% local, zero API key, answers from site data ONLY)
+  // =========================================================================
+  const aiMessages = [];
+
+  function normalizeAr(str) {
+    return String(str || '')
+      .toLowerCase()
+      .replace(/[\u064B-\u065F\u0670]/g, '')
+      .replace(/[أإآ]/g, 'ا')
+      .replace(/ة/g, 'ه')
+      .replace(/ى/g, 'ي')
+      .replace(/[^\u0600-\u06FFa-z0-9\s]/gi, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
+  function hasAny(normQ, words) {
+    return words.some(w => normQ.includes(normalizeAr(w)));
+  }
+
+  function aiReplyFromSiteData(rawQ) {
+    const isAr = (typeof ui !== 'undefined' && ui.lang === 'ar');
+    const q = normalizeAr(rawQ);
+    const data = (typeof db === 'function') ? db() : {};
+    const p2 = (typeof ensurePhase2Data === 'function') ? ensurePhase2Data(data) : {};
+    const s = data.settings || {};
+    const cur = (typeof tr === 'function') ? tr('currency') : (isAr ? 'ج.م' : 'EGP');
+    const prods = Array.isArray(data.products) ? data.products.filter(p => p && p.available !== false) : [];
+    const cats = Array.isArray(data.categories) ? data.categories : [];
+    const coupons = Array.isArray(data.coupons) ? data.coupons.filter(c => c && c.active) : [];
+    const anns = Array.isArray(p2.announcements) ? p2.announcements.filter(a => a && a.active) : [];
+    const evTypes = Array.isArray(p2.eventTypes) ? p2.eventTypes : [];
+    const evPkgs = Array.isArray(p2.eventPackages) ? p2.eventPackages : [];
+    const dep = p2.depositConfig || {};
+    const approvedReviews = Array.isArray(data.reviews) ? data.reviews.filter(r => r && r.approved) : [];
+    const waNum = String(s.whatsapp || '').replace(/[^0-9]/g, '');
+    const waHtml = waNum
+      ? `<div class="pt-1.5"><a href="https://wa.me/${waNum}?text=${encodeURIComponent(isAr ? 'مرحباً، عندي استفسار: ' + rawQ : 'Hello, I have a question: ' + rawQ)}" target="_blank" rel="noopener" class="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 dark:text-emerald-300 underline">${isAr ? 'تواصل واتساب للاستفسار' : 'Ask on WhatsApp'}</a></div>`
+      : '';
+
+    if (!q) {
+      return isAr ? 'اكتب سؤالك عن الكافيه أو اختر من الأزرار بالأعلى.' : 'Type your question or tap a quick button above.';
+    }
+
+    // Greetings
+    if (hasAny(q, ['سلام', 'اهلا', 'مرحبا', 'هاي', 'هالو', 'صباح', 'مساء', 'hello', 'hi', 'hey'])) {
+      return isAr
+        ? 'أهلاً بيك في كاليا كافيه! أقدر أساعدك بمعلومات الموقع الحقيقية فقط: **المواعيد، العنوان، المنيو والأسعار، العروض، الإعلانات، الحجز والمناسبات، وتثبيت التطبيق**. اسألني اللي تحبه!'
+        : 'Welcome to Kallia Cafe! I can answer using the site’s live data only: **hours, address, menu & prices, offers, announcements, bookings & events, and app install**.';
+    }
+
+    // Hours / Open status
+    if (hasAny(q, ['مواعيد', 'مفتوح', 'مغلق', 'فاتح', 'قافل', 'ساعه', 'ساعات', 'وقت العمل', 'دوام', 'open', 'close', 'hours', 'time'])) {
+      const st = (typeof getOpenStatus === 'function') ? getOpenStatus() : { text: '' };
+      if (s.openTime && s.closeTime) {
+        return isAr
+          ? `حالة الكافيه الآن: **${escapeHtml(st.text)}**\nمواعيد العمل الرسمية: من **${escapeHtml(s.openTime)}** إلى **${escapeHtml(s.closeTime)}**${s.hoursText ? '\n' + escapeHtml(s.hoursText) : ''}`
+          : `Status now: **${escapeHtml(st.text)}**\nOfficial hours: **${escapeHtml(s.openTime)}** to **${escapeHtml(s.closeTime)}**${s.hoursText ? '\n' + escapeHtml(s.hoursText) : ''}`;
+      }
+      if (s.hoursText) {
+        return isAr ? `مواعيد العمل: ${escapeHtml(s.hoursText)}` : `Hours: ${escapeHtml(s.hoursText)}`;
+      }
+      return (isAr ? 'مواعيد العمل الرسمية لم تُضف بعد في لوحة إدارة الكافيه.' : 'Official opening hours have not been added yet.') + waHtml;
+    }
+
+    // Address / Location / Maps
+    if (hasAny(q, ['عنوان', 'مكان', 'موقع', 'فين', 'لوكيشن', 'خريطه', 'خرائط', 'address', 'location', 'map', 'where'])) {
+      if (s.address || s.mapsUrl) {
+        let msg = s.address ? (isAr ? `عنوان الكافيه: **${escapeHtml(s.address)}**` : `Address: **${escapeHtml(s.address)}**`) : (isAr ? 'رابط موقع الكافيه على الخريطة متاح:' : 'Map link:');
+        if (s.mapsUrl) msg += `<div class="pt-1"><a href="${escapeHtml(s.mapsUrl)}" target="_blank" rel="noopener" class="underline font-bold text-amber-700 dark:text-amber-300">${isAr ? 'افتح على خرائط جوجل' : 'Open in Google Maps'}</a></div>`;
+        return msg;
+      }
+      return (isAr ? 'العنوان الرسمي لم يُضف بعد في بيانات الكافيه.' : 'The official address has not been added yet.') + waHtml;
+    }
+
+    // Contact / Phone / WhatsApp
+    if (hasAny(q, ['رقم', 'تليفون', 'هاتف', 'موبايل', 'واتساب', 'واتس', 'تواصل', 'اتصال', 'phone', 'whatsapp', 'contact', 'call'])) {
+      const parts = [];
+      if (s.phone) parts.push(isAr ? `رقم الهاتف: **${escapeHtml(s.phone)}**` : `Phone: **${escapeHtml(s.phone)}**`);
+      if (waNum) parts.push(isAr ? `واتساب: **+${escapeHtml(waNum)}**` : `WhatsApp: **+${escapeHtml(waNum)}**`);
+      if (parts.length) return parts.join('\n') + waHtml;
+      return isAr ? 'أرقام التواصل لم تُضف بعد في بيانات الكافيه.' : 'Contact numbers have not been added yet.';
+    }
+
+    // Announcements
+    if (hasAny(q, ['اعلان', 'اعلانات', 'اخبار', 'خبر', 'تنبيه', 'هام', 'جديد', 'announcement', 'news', 'alert'])) {
+      if (!anns.length) return isAr ? 'لا توجد إعلانات هامة منشورة حالياً على الموقع.' : 'No active announcements right now.';
+      return (isAr ? '**الإعلانات الهامة الحالية:**\n' : '**Active announcements:**\n') +
+        anns.map(a => `• **${escapeHtml(a.title || '')}**${a.body ? ' — ' + escapeHtml(a.body) : ''}`).join('\n');
+    }
+
+    // Coupons / Discounts / Offers
+    if (hasAny(q, ['عرض', 'عروض', 'خصم', 'خصومات', 'كوبون', 'كوبونات', 'كود', 'تخفيض', 'offer', 'discount', 'coupon', 'promo'])) {
+      const out = [];
+      if (coupons.length) {
+        out.push((isAr ? '**الكوبونات النشطة:**\n' : '**Active coupons:**\n') + coupons.map(c => {
+          const val = c.type === 'percent' ? `${c.value}%` : `${c.value} ${cur}`;
+          return `• كود **${escapeHtml(c.code || '')}** — خصم ${escapeHtml(val)}`;
+        }).join('\n'));
+      }
+      if (anns.filter(a => a.style === 'emerald').length) {
+        out.push((isAr ? '**عروض في الإعلانات:**\n' : '**Offer announcements:**\n') + anns.filter(a => a.style === 'emerald').map(a => `• **${escapeHtml(a.title)}**`).join('\n'));
+      }
+      if (out.length) return out.join('\n\n');
+      return isAr ? 'لا توجد كوبونات خصم أو عروض نشطة حالياً في الموقع.' : 'No active coupons or offers right now.';
+    }
+
+    // Delivery / Shipping / Pickup
+    if (hasAny(q, ['توصيل', 'دليفري', 'دلفري', 'استلام', 'شحن', 'delivery', 'pickup'])) {
+      if (s.deliveryEnabled) {
+        const fee = (typeof s.deliveryFee === 'number' && s.deliveryFee >= 0) ? `${s.deliveryFee} ${cur}` : (isAr ? 'تُحدد عند الطلب' : 'set at checkout');
+        return isAr ? `التوصيل **متاح** حالياً. رسوم التوصيل المسجلة: **${escapeHtml(fee)}**، كما يتوفر الاستلام من الكافيه.` : `Delivery is **available** (fee: **${escapeHtml(fee)}**), plus in-store pickup.`;
+      }
+      return isAr ? 'خدمة التوصيل غير مفعلة حالياً في إعدادات الكافيه — المتاح هو **الاستلام من الكافيه** أو الطلب من الطاولة.' : 'Delivery is currently disabled; **in-store pickup** and dine-in are available.';
+    }
+
+    // Events / Deposit / InstaPay
+    if (hasAny(q, ['مناسبه', 'مناسبات', 'حفله', 'عيد ميلاد', 'عربون', 'باقه', 'باقات', 'انستاباي', 'event', 'party', 'birthday', 'deposit', 'package'])) {
+      const lines = [];
+      if (evTypes.length) {
+        lines.push((isAr ? '**أنواع المناسبات المتاحة:** ' : '**Event types:** ') + evTypes.map(t => escapeHtml(isAr ? (t.nameAr || t.nameEn || t.name || '') : (t.nameEn || t.nameAr || t.name || ''))).filter(Boolean).join('، '));
+      }
+      if (evPkgs.length) {
+        lines.push((isAr ? '**الباقات:**\n' : '**Packages:**\n') + evPkgs.slice(0, 6).map(pk => `• **${escapeHtml(pk.name || pk.title || '')}**${pk.price ? ` — ${pk.price} ${cur}` : ''}`).join('\n'));
+      }
+      if (dep && (dep.depositPercent || dep.method)) {
+        lines.push(isAr
+          ? `العربون المحدد: **${escapeHtml(dep.depositPercent || 30)}%** عبر **${escapeHtml(dep.method || 'InstaPay')}**${dep.holdHours ? ` (مهلة التحويل ${escapeHtml(dep.holdHours)} ساعة)` : ''}.`
+          : `Deposit: **${escapeHtml(dep.depositPercent || 30)}%** via **${escapeHtml(dep.method || 'InstaPay')}**.`);
+      }
+      return lines.length ? lines.join('\n') : (isAr ? 'يمكنك تصفح تبويب **المناسبات** لإرسال طلب حجز مناسبة.' : 'Check the **Events** tab to request an event booking.');
+    }
+
+    // Install App / APK / iPhone
+    if (hasAny(q, ['تثبيت', 'تنزيل', 'تحميل', 'تطبيق', 'ابليكيشن', 'ايفون', 'اندرويد', 'apk', 'install', 'download', 'app', 'iphone', 'android'])) {
+      return isAr
+        ? 'يمكنك تثبيت تطبيق كاليا كافيه مباشرةً من زر **"تثبيت التطبيق (أندرويد وآيفون)"** في الصفحة الرئيسية:\n• **أندرويد (Chrome):** اضغط الزر للتثبيت الفوري أو من قائمة ⋮ ← تثبيت التطبيق.\n• **آيفون (Safari):** اضغط مشاركة (Share) ← إضافة إلى الشاشة الرئيسية.'
+        : 'Tap **"Install App (Android & iPhone)"** on the home screen:\n• **Android (Chrome):** tap Install or ⋮ → Install app.\n• **iPhone (Safari):** tap Share → Add to Home Screen.';
+    }
+
+    // Table Reservation / Loyalty / Order Tracking / QR
+    if (hasAny(q, ['حجز', 'طاوله', 'ترابيزه', 'تتبع', 'ولاء', 'نقاط', 'qr', 'reserve', 'booking', 'table', 'track', 'loyalty', 'points'])) {
+      if (hasAny(q, ['تتبع', 'track'])) {
+        return isAr ? 'يمكنك متابعة حالة طلبك من تبويب **تتبع الطلب** في الشريط العلوي.' : 'Track your order status from the **Track Order** tab.';
+      }
+      if (hasAny(q, ['ولاء', 'نقاط', 'loyalty', 'points'])) {
+        return isAr ? 'برنامج نقاط الولاء مدمج داخل الموقع ويُدار من الكافيه (يمكنك متابعة التفاصيل من تبويب **المزيد**).' : 'Loyalty points are built into the site and managed by the cafe.';
+      }
+      return isAr ? 'لحجز طاولة اضغط على زر **"احجز طاولة"** في الصفحة الرئيسية أو الزر العائم على يسار الشاشة، واملأ البيانات وسيتم إرسال الطلب عبر واتساب.' : 'Tap **"Book Table"** on the home screen or the floating button to submit your reservation.';
+    }
+
+    // Reviews / Rating
+    if (hasAny(q, ['تقييم', 'تقييمات', 'راي', 'اراء', 'نجوم', 'review', 'rating', 'stars'])) {
+      if (!approvedReviews.length) {
+        return isAr ? 'لا توجد تقييمات معتمدة معروضة حالياً على الموقع.' : 'No approved reviews are published yet.';
+      }
+      const avg = (approvedReviews.reduce((a, r) => a + (Number(r.rating) || 0), 0) / approvedReviews.length).toFixed(1);
+      return isAr
+        ? `يوجد **${approvedReviews.length}** تقييم معتمد على الموقع، ومتوسط التقييم **${avg} / 5**.`
+        : `There are **${approvedReviews.length}** approved reviews with an average rating of **${avg} / 5**.`;
+    }
+
+    // Direct Product Search inside menu!
+    if (prods.length) {
+      // Cheapest / Most expensive
+      if (hasAny(q, ['ارخص', 'اقل سعر', 'cheapest', 'lowest'])) {
+        const sorted = prods.slice().sort((a, b) => (Number(a.price) || 0) - (Number(b.price) || 0));
+        const p = sorted[0];
+        return isAr ? `أقل منتج سعراً حالياً: **${escapeHtml(p.nameAr || p.name || '')}** — **${p.price} ${cur}**.` : `Lowest-priced item: **${escapeHtml(p.nameEn || p.nameAr || '')}** — **${p.price} ${cur}**.`;
+      }
+      if (hasAny(q, ['اغلي', 'اعلي سعر', 'expensive', 'highest'])) {
+        const sorted = prods.slice().sort((a, b) => (Number(b.price) || 0) - (Number(a.price) || 0));
+        const p = sorted[0];
+        return isAr ? `أعلى منتج سعراً حالياً: **${escapeHtml(p.nameAr || p.name || '')}** — **${p.price} ${cur}**.` : `Highest-priced item: **${escapeHtml(p.nameEn || p.nameAr || '')}** — **${p.price} ${cur}**.`;
+      }
+      // Match product name/description tokens
+      const tokens = q.split(' ').filter(t => t.length >= 2 && !['سعر', 'بكام', 'كام', 'عندكم', 'فيه', 'هل', 'عايز', 'اريد', 'ال', 'من', 'في', 'عن', 'price', 'how', 'much', 'have'].includes(t));
+      if (tokens.length) {
+        const matches = prods.filter(p => {
+          const hay = normalizeAr((p.nameAr || '') + ' ' + (p.nameEn || '') + ' ' + (p.name || '') + ' ' + (p.descAr || '') + ' ' + (p.descEn || ''));
+          return tokens.some(tok => hay.includes(tok));
+        }).slice(0, 6);
+        if (matches.length) {
+          return (isAr ? '**المنتجات المطابقة في المنيو:**\n' : '**Matching menu items:**\n') +
+            matches.map(p => `• **${escapeHtml(isAr ? (p.nameAr || p.name || p.nameEn) : (p.nameEn || p.nameAr || p.name))}** — **${p.price} ${cur}**`).join('\n');
+        }
+      }
+    }
+
+    // Categories / General Menu question
+    if (hasAny(q, ['منيو', 'قائمه', 'منتجات', 'مشروبات', 'قهوه', 'اسعار', 'اقسام', 'قسم', 'menu', 'drinks', 'coffee', 'prices', 'categories'])) {
+      if (!prods.length) {
+        return (isAr ? 'لم تُضف منتجات إلى المنيو الحقيقي بعد من لوحة إدارة الكافيه.' : 'No products have been added to the live menu yet.') + waHtml;
+      }
+      const catNames = cats.map(c => escapeHtml(isAr ? (c.nameAr || c.name || c.nameEn) : (c.nameEn || c.nameAr || c.name))).filter(Boolean);
+      const top = prods.slice(0, 6).map(p => `• **${escapeHtml(isAr ? (p.nameAr || p.name || p.nameEn) : (p.nameEn || p.nameAr || p.name))}** — ${p.price} ${cur}`).join('\n');
+      return `${catNames.length ? (isAr ? `**الأقسام:** ${catNames.join('، ')}\n\n` : `**Categories:** ${catNames.join(', ')}\n\n`) : ''}${isAr ? `عدد المنتجات المتاحة: **${prods.length}**\n${top}` : `Available items: **${prods.length}**\n${top}`}`;
+    }
+
+    // Honest Fallback — NEVER invent facts
+    return (isAr
+      ? 'عذراً، المعلومة دي غير مضافة حالياً في بيانات الموقع. جرب تسألني عن: **المواعيد، العنوان، المنيو والأسعار، العروض، الإعلانات، المناسبات، أو تثبيت التطبيق**.'
+      : 'Sorry, that information is not currently in the website data. Try asking about: **hours, address, menu & prices, offers, announcements, events, or installing the app**.') + waHtml;
+  }
+
+  function formatAiText(txt) {
+    return String(txt || '')
+      .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+      .replace(/\n/g, '<br>');
+  }
+
+  function renderAiAssistant() {
+    const isAr = (typeof ui !== 'undefined' && ui.lang === 'ar');
+    const fabLbl = document.getElementById('kallia-ai-fab-label');
+    const title = document.getElementById('kallia-ai-title');
+    const sub = document.getElementById('kallia-ai-sub');
+    const input = document.getElementById('kallia-ai-input');
+    const clearBtn = document.getElementById('kallia-ai-clear');
+    const chipsBox = document.getElementById('kallia-ai-chips');
+    const msgBox = document.getElementById('kallia-ai-messages');
+    if (fabLbl) fabLbl.textContent = isAr ? 'اسأل كاليا' : 'Ask AI';
+    if (title) title.textContent = isAr ? 'مساعد كاليا الذكي' : 'Kallia Smart Assistant';
+    if (sub) sub.textContent = isAr ? 'يجيب من معلومات الموقع الحقيقية فقط' : 'Answers from live site data only';
+    if (input) input.placeholder = isAr ? 'اسأل عن المنيو، المواعيد، الأسعار، الحجز...' : 'Ask about menu, hours, prices, booking...';
+    if (clearBtn) clearBtn.textContent = isAr ? 'مسح' : 'Clear';
+
+    const chips = isAr
+      ? ['مواعيد العمل', 'العنوان والتواصل', 'الإعلانات والعروض', 'المنيو والأسعار', 'المناسبات والعربون', 'تثبيت التطبيق']
+      : ['Hours', 'Address & Contact', 'Offers & Alerts', 'Menu & Prices', 'Events & Deposit', 'Install App'];
+    if (chipsBox) {
+      chipsBox.innerHTML = chips.map(c => `<button type="button" data-ai-chip="${escapeHtml(c)}" class="px-2.5 py-1 rounded-full bg-[var(--surface)] border border-[var(--border)] hover:border-amber-500/60 transition">${escapeHtml(c)}</button>`).join('');
+    }
+    if (!aiMessages.length) {
+      aiMessages.push({
+        role: 'bot',
+        html: isAr
+          ? 'أهلاً بيك! أنا مساعد كاليا الذكي. اسألني أي سؤال عن الكافيه وهجاوبك فوراً من **معلومات الموقع الحقيقية فقط**.'
+          : 'Hi! I’m Kallia Smart Assistant. Ask me anything about the cafe and I’ll answer using **the site’s live data only**.'
+      });
+    }
+    if (msgBox) {
+      msgBox.innerHTML = aiMessages.map(m =>
+        m.role === 'user'
+          ? `<div class="flex justify-end"><div class="max-w-[85%] rounded-2xl rounded-tr-sm bg-amber-500 text-[#1F1A17] px-3 py-2 font-bold leading-relaxed">${escapeHtml(m.text)}</div></div>`
+          : `<div class="flex justify-start"><div class="max-w-[90%] rounded-2xl rounded-tl-sm bg-[var(--surface-soft)] border border-[var(--border)] px-3 py-2 leading-relaxed">${m.html}</div></div>`
+      ).join('');
+      msgBox.scrollTop = msgBox.scrollHeight;
+    }
+  }
+
+  function sendAiQuestion(q) {
+    const clean = String(q || '').trim();
+    if (!clean) return;
+    aiMessages.push({ role: 'user', text: clean });
+    aiMessages.push({ role: 'bot', html: formatAiText(aiReplyFromSiteData(clean)) });
+    renderAiAssistant();
+  }
+
+  document.addEventListener('click', (e) => {
+    const t = e.target;
+    if (!t || !t.closest) return;
+    if (t.closest('#kallia-ai-fab')) {
+      const panel = document.getElementById('kallia-ai-panel');
+      if (!panel) return;
+      panel.classList.toggle('hidden');
+      if (!panel.classList.contains('hidden')) {
+        renderAiAssistant();
+        if (window.lucide) window.lucide.createIcons();
+      }
+      return;
+    }
+    if (t.closest('#kallia-ai-close')) {
+      const panel = document.getElementById('kallia-ai-panel');
+      if (panel) panel.classList.add('hidden');
+      return;
+    }
+    if (t.closest('#kallia-ai-clear')) {
+      aiMessages.length = 0;
+      renderAiAssistant();
+      return;
+    }
+    const chip = t.closest('[data-ai-chip]');
+    if (chip) {
+      sendAiQuestion(chip.getAttribute('data-ai-chip'));
+    }
+  });
+
+  document.addEventListener('submit', (e) => {
+    if (e.target && e.target.id === 'kallia-ai-form') {
+      e.preventDefault();
+      const input = document.getElementById('kallia-ai-input');
+      if (!input) return;
+      const val = input.value;
+      input.value = '';
+      sendAiQuestion(val);
+    }
   });
 
   // Global Listeners
