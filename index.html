@@ -118,9 +118,224 @@
         scroll-behavior: auto !important;
       }
     }
-  </style>
+  
+  /* ===== Kallia Cafe Interactive Animated Splash Screen ===== */
+  #kallia-splash {
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background: radial-gradient(circle at 50% 38%, #4A2F1D 0%, #241812 52%, #120C09 100%);
+    color: #FDE68A;
+    transition: opacity 0.65s ease, transform 0.65s ease;
+    overflow: hidden;
+    cursor: pointer;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  #kallia-splash.splash-hide {
+    opacity: 0;
+    transform: scale(1.04);
+    pointer-events: none;
+  }
+  .ks-video {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    opacity: 0;
+    transition: opacity 0.6s ease;
+    pointer-events: none;
+    z-index: 0;
+  }
+  .ks-video.is-ready { opacity: 1; }
+  .ks-video-overlay {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, rgba(18,12,9,0.52) 0%, rgba(18,12,9,0.36) 45%, rgba(18,12,9,0.72) 100%);
+    pointer-events: none;
+    z-index: 1;
+  }
+  .ks-content {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+  }
+  .ks-sound-btn {
+    position: absolute;
+    top: 18px;
+    left: 18px;
+    z-index: 3;
+    padding: 7px 12px;
+    border-radius: 9999px;
+    border: 1px solid rgba(251,191,36,0.45);
+    background: rgba(0,0,0,0.45);
+    color: #FEF3C7;
+    font-size: 0.72rem;
+    font-weight: 700;
+    display: none;
+  }
+  .ks-sound-btn.is-visible { display: inline-flex; align-items: center; gap: 4px; }
+  .ks-glow {
+    position: absolute;
+    width: 260px;
+    height: 260px;
+    border-radius: 9999px;
+    background: radial-gradient(circle, rgba(245,158,11,0.28) 0%, rgba(245,158,11,0) 70%);
+    animation: ksPulse 2.4s ease-in-out infinite;
+    pointer-events: none;
+  }
+  .ks-ring {
+    position: relative;
+    width: 118px;
+    height: 118px;
+    border-radius: 9999px;
+    border: 2px solid rgba(251,191,36,0.55);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(255,255,255,0.04);
+    box-shadow: 0 0 40px rgba(245,158,11,0.22);
+    animation: ksPopIn 0.8s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }
+  .ks-steam path {
+    fill: none;
+    stroke: #FCD34D;
+    stroke-width: 2.2;
+    stroke-linecap: round;
+    opacity: 0;
+    animation: ksSteam 2.2s ease-in-out infinite;
+  }
+  .ks-steam path:nth-child(2) { animation-delay: 0.45s; }
+  .ks-steam path:nth-child(3) { animation-delay: 0.9s; }
+  .ks-title {
+    margin-top: 20px;
+    font-size: 2rem;
+    font-weight: 900;
+    letter-spacing: 0.04em;
+    color: #FEF3C7;
+    text-shadow: 0 4px 18px rgba(0,0,0,0.5);
+    opacity: 0;
+    transform: translateY(12px);
+    animation: ksRise 0.7s ease 0.25s forwards;
+  }
+  .ks-sub {
+    margin-top: 6px;
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: rgba(253,230,138,0.85);
+    opacity: 0;
+    transform: translateY(10px);
+    animation: ksRise 0.7s ease 0.5s forwards;
+  }
+  .ks-bar-wrap {
+    margin-top: 28px;
+    width: 190px;
+    height: 4px;
+    border-radius: 9999px;
+    background: rgba(255,255,255,0.14);
+    overflow: hidden;
+  }
+  .ks-bar {
+    height: 100%;
+    width: 0%;
+    border-radius: 9999px;
+    background: linear-gradient(90deg, #D97706, #FCD34D, #F59E0B);
+    animation: ksProgress 2.7s linear forwards;
+  }
+  .ks-skip {
+    margin-top: 22px;
+    padding: 8px 20px;
+    border-radius: 9999px;
+    border: 1px solid rgba(251,191,36,0.45);
+    background: rgba(255,255,255,0.08);
+    color: #FEF3C7;
+    font-size: 0.78rem;
+    font-weight: 700;
+    opacity: 0;
+    animation: ksRise 0.6s ease 0.7s forwards;
+  }
+  .ks-spark {
+    position: absolute;
+    width: 5px;
+    height: 5px;
+    border-radius: 9999px;
+    background: rgba(252,211,77,0.65);
+    pointer-events: none;
+    animation: ksFloat 4s ease-in-out infinite;
+  }
+  @keyframes ksPulse { 0%,100% { transform: scale(0.92); opacity: 0.65; } 50% { transform: scale(1.14); opacity: 1; } }
+  @keyframes ksPopIn { 0% { transform: scale(0.6); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+  @keyframes ksRise { to { opacity: 1; transform: translateY(0); } }
+  @keyframes ksSteam {
+    0% { opacity: 0; transform: translateY(6px); }
+    40% { opacity: 0.85; }
+    100% { opacity: 0; transform: translateY(-14px); }
+  }
+  @keyframes ksProgress { to { width: 100%; } }
+  @keyframes ksFloat {
+    0%,100% { transform: translateY(0) scale(1); opacity: 0.25; }
+    50% { transform: translateY(-22px) scale(1.25); opacity: 0.85; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .ks-glow, .ks-ring, .ks-steam path, .ks-title, .ks-sub, .ks-bar, .ks-skip, .ks-spark {
+      animation: none !important;
+      opacity: 1 !important;
+      transform: none !important;
+    }
+    .ks-bar { width: 100%; }
+  }
+</style>
 </head>
 <body class="min-h-screen flex flex-col pb-20 md:pb-6">
+  <!-- Interactive Video + Animated Fallback Splash Screen -->
+  <div id="kallia-splash" role="dialog" aria-label="Kallia Cafe Welcome">
+    <video id="ks-video" class="ks-video" src="./intro.mp4" autoplay muted playsinline loop preload="metadata"></video>
+    <div class="ks-video-overlay"></div>
+    <button type="button" id="ks-sound-btn" class="ks-sound-btn" aria-label="Toggle sound">🔇 تشغيل الصوت</button>
+
+    <div class="ks-content">
+      <div class="ks-glow"></div>
+      <span class="ks-spark" style="top:22%;left:18%;animation-delay:0.2s;"></span>
+      <span class="ks-spark" style="top:30%;right:20%;animation-delay:1.1s;"></span>
+      <span class="ks-spark" style="bottom:28%;left:26%;animation-delay:0.7s;"></span>
+      <span class="ks-spark" style="bottom:24%;right:22%;animation-delay:1.6s;"></span>
+
+      <div class="ks-ring" id="ks-cup-fallback">
+        <svg width="66" height="66" viewBox="0 0 64 64" aria-hidden="true">
+          <g class="ks-steam">
+            <path d="M23 20 C20 15, 26 12, 23 7"/>
+            <path d="M32 18 C29 13, 35 10, 32 5"/>
+            <path d="M41 20 C38 15, 44 12, 41 7"/>
+          </g>
+          <path d="M16 26 H46 V40 C46 47.7 39.7 54 32 54 H30 C22.3 54 16 47.7 16 40 Z" fill="#F59E0B" opacity="0.95"/>
+          <path d="M46 30 H50 C54 30 57 33 57 37 C57 41 54 44 50 44 H45" fill="none" stroke="#FCD34D" stroke-width="3.5" stroke-linecap="round"/>
+          <rect x="13" y="54" width="36" height="3.5" rx="2" fill="#FEF3C7" opacity="0.9"/>
+        </svg>
+      </div>
+
+      <div class="ks-title">Kallia Cafe</div>
+      <div class="ks-sub">كاليا كافيه • لحظتك الدافئة تبدأ هنا</div>
+
+      <div class="ks-bar-wrap"><div class="ks-bar"></div></div>
+      <button type="button" id="ks-skip-btn" class="ks-skip">اضغط للدخول الآن • Skip</button>
+    </div>
+  </div>
+
+    <div class="ks-title">Kallia Cafe</div>
+    <div class="ks-sub">كاليا كافيه • لحظتك الدافئة تبدأ هنا</div>
+
+    <div class="ks-bar-wrap"><div class="ks-bar"></div></div>
+    <button type="button" id="ks-skip-btn" class="ks-skip">اضغط للدخول الآن • Skip</button>
+  </div>
+
 
   <!-- Toast Container -->
   <div id="toast-container" class="fixed top-20 left-1/2 -translate-x-1/2 z-[60] flex flex-col gap-2 max-w-sm w-[92%] pointer-events-none no-print"></div>
@@ -4852,6 +5067,72 @@
       openPrivateFeedbackModal();
     }
   });
+
+  // =========================================================================
+  // Interactive Video + Animated Fallback Splash Screen Controller
+  // =========================================================================
+  (function initKalliaSplash() {
+    const splash = document.getElementById('kallia-splash');
+    if (!splash) return;
+    const vid = document.getElementById('ks-video');
+    const soundBtn = document.getElementById('ks-sound-btn');
+    const cupFallback = document.getElementById('ks-cup-fallback');
+    let dismissed = false;
+    let durationMs = 3000;
+    let autoTimer = null;
+
+    const closeSplash = () => {
+      if (dismissed) return;
+      dismissed = true;
+      if (vid) { try { vid.pause(); } catch {} }
+      splash.classList.add('splash-hide');
+      setTimeout(() => { if (splash.parentNode) splash.parentNode.removeChild(splash); }, 700);
+    };
+
+    const startAutoTimer = (ms) => {
+      if (autoTimer) clearTimeout(autoTimer);
+      autoTimer = setTimeout(closeSplash, ms);
+    };
+    startAutoTimer(durationMs);
+
+    if (vid) {
+      const onReady = () => {
+        vid.classList.add('is-ready');
+        if (cupFallback) cupFallback.style.display = 'none';
+        if (soundBtn) soundBtn.classList.add('is-visible');
+        // Allow up to 6.5s when real video plays so user enjoys the cinematic shot
+        startAutoTimer(6500);
+        const bar = splash.querySelector('.ks-bar');
+        if (bar) {
+          bar.style.animation = 'none';
+          void bar.offsetWidth;
+          bar.style.animation = 'ksProgress 6.2s linear forwards';
+        }
+      };
+      vid.addEventListener('canplay', onReady, { once: true });
+      vid.addEventListener('playing', onReady, { once: true });
+      vid.addEventListener('error', () => {
+        vid.style.display = 'none';
+      });
+    }
+
+    if (soundBtn && vid) {
+      soundBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        vid.muted = !vid.muted;
+        if (!vid.muted) {
+          try { vid.play(); } catch {}
+          soundBtn.textContent = '🔊 كتم الصوت';
+        } else {
+          soundBtn.textContent = '🔇 تشغيل الصوت';
+        }
+      });
+    }
+
+    splash.addEventListener('click', () => { clearTimeout(autoTimer); closeSplash(); });
+    const skipBtn = document.getElementById('ks-skip-btn');
+    if (skipBtn) skipBtn.addEventListener('click', (e) => { e.stopPropagation(); clearTimeout(autoTimer); closeSplash(); });
+  })();
 
   // Global Listeners
   document.getElementById('brand-home-btn').addEventListener('click', () => { ui.role = 'customer'; ui.customerTab = 'home'; render(); });
