@@ -3010,14 +3010,217 @@
   }
 
   function renderAdminAnalytics(container) {
-    const orders = db().orders;
+    if (!ui.analyticsLevel) ui.analyticsLevel = 'simple';
+    const lvl = ui.analyticsLevel;
+    const orders = db().orders || [];
     const valid = orders.filter(o => o.status === 'completed' && o.paymentStatus === 'confirmed');
     const cancelled = orders.filter(o => o.status === 'cancelled');
+    const pending = orders.filter(o => o.status !== 'completed' && o.status !== 'cancelled');
     const totalSales = valid.reduce((s, o) => s + Number(o.total || 0), 0);
     const totalDiscounts = valid.reduce((s, o) => s + Number(o.discount || 0) + Number(o.rewardDiscount || 0), 0);
     const avg = valid.length ? totalSales / valid.length : 0;
-    const cogs = valid.reduce((s, o) => s + o.items.reduce((a, i) => a + Number(i.cost || 0) * i.qty, 0), 0);
-    const netProfit = totalSales - cogs - Number(db().operatingExpenses || 0);
+    const cogs = valid.reduce((s, o) => s + (o.items || []).reduce((a, i) => a + Number(i.cost || 0) * Number(i.qty || 0), 0), 0);
+    const opExp = Number(db().operatingExpenses || 0);
+    const netProfit = totalSales - cogs - opExp;
+    const marginPct = totalSales > 0 ? ((totalSales - cogs) / totalSales * 100) : 0;
+
+    // Method counts
+    const mCounts = { pickup: 0, delivery: 0, qr_table: 0 };
+    orders.forEach(o => { mCounts[o.method] = (mCounts[o.method] || 0) + 1; });
+
+    // Product breakdown
+    const pMap = {};
+    valid.forEach(o => (o.items || []).forEach(i => {
+      const nm = i.name || 'منتج';
+      if (!pMap[nm]) pMap[nm] = { name: nm, qty: 0, rev: 0, cost: 0 };
+      const q = Number(i.qty || 0);
+      pMap[nm].qty += q;
+      pMap[nm].rev += Number(i.price || 0) * q;
+      pMap[nm].cost += Number(i.cost || 0) * q;
+    }));
+    const pList = Object.values(pMap).sort((a, b) => b.rev - a.rev);
+
+    // Peak hour analysis (Africa/Cairo local hour via Date)
+    const hourBuckets = {};
+    valid.forEach(o => {
+      const d = new Date(o.createdAt || '');
+      if (isNaN(d.getTime())) return;
+      const h = d.getHours();
+      hourBuckets[h] = (hourBuckets[h] || 0) + 1;
+    });
+    const hourEntries = Object.entries(hourBuckets).sort((a, b) => b[1] - a[1]);
+    const peakHourText = hourEntries.length
+      ? `${String(hourEntries[0][0]).padStart(2, '0')}:00 (${hourEntries[0][1]} طلب)`
+      : 'لا توجد بيانات كافية';
+
+    // Customer repeat analysis
+    const custMap = {};
+    valid.forEach(o => {
+      const ck = String(o.customerPhone || o.customerKey || o.customerName || 'غير محدد').trim() || 'غير محدد';
+      if (!custMap[ck]) custMap[ck] = { count: 0, spent: 0 };
+      custMap[ck].count += 1;
+      custMap[ck].spent += Number(o.total || 0);
+    });
+    const uniqueCusts = Object.keys(custMap).length;
+    const repeatCusts = Object.values(custMap).filter(c => c.count > 1).length;
+    const avgPerCust = uniqueCusts ? (totalSales / uniqueCusts) : 0;
+
+    // Coupon / Events summary
+    const couponOrders = valid.filter(o => Number(o.discount || 0) > 0 || Number(o.rewardDiscount || 0) > 0).length;
+    const evBookings = (ensurePhase2Data(db()).eventBookings || []);
+
+    const tabBtn = (id, label, desc) => `
+      <button type="button" data-an-lvl="${id}" class="flex-1 min-w-[110px] px-3 py-2.5 rounded-xl border text-center transition ${lvl === id ? 'bg-amber-500 text-[#1F1A17] border-amber-500 font-extrabold shadow-sm' : 'bg-[var(--surface-soft)] border-[var(--border)] font-bold hover:border-amber-500/50'}">
+        <div class="text-xs sm:text-sm">${label}</div>
+        <div class="text-[10px] opacity-80">${desc}</div>
+      </button>
+    `;
+
+    let bodyHtml = '';
+
+    if (lvl === 'simple') {
+      bodyHtml = `
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+          <div class="card p-4"><div class="text-xs text-[var(--ink-muted)]">المبيعات المؤكدة</div><div class="text-xl font-extrabold text-[#9A4A1C]">${money(totalSales)}</div></div>
+          <div class="card p-4"><div class="text-xs text-[var(--ink-muted)]">الطلبات (مكتمل / ملغي)</div><div class="text-xl font-extrabold">${orders.length} (${valid.length}/${cancelled.length})</div></div>
+          <div class="card p-4"><div class="text-xs text-[var(--ink-muted)]">متوسط الطلب</div><div class="text-xl font-extrabold">${money(avg)}</div></div>
+          <div class="card p-4"><div class="text-xs text-[var(--ink-muted)]">إجمالي الخصومات</div><div class="text-xl font-extrabold">${money(totalDiscounts)}</div></div>
+        </div>
+        <div class="card p-4 flex flex-wrap justify-between items-center gap-3">
+          <div>
+            <div class="text-xs font-bold">صافي الربح (منفصل عن المبيعات)</div>
+            ${db().expensesEntered
+              ? `<div class="text-lg font-extrabold ${netProfit >= 0 ? 'text-emerald-700' : 'text-rose-700'}">${money(netProfit)}</div><div class="text-[11px] text-[var(--ink-muted)]">تكلفة المنتجات: ${money(cogs)} • المصروفات: ${money(opExp)}</div>`
+              : `<div class="text-xs text-[var(--ink-muted)]">أدخل المصروفات التشغيلية لحساب صافي الربح.</div>`}
+          </div>
+          <div class="flex gap-1.5 no-print">
+            <input id="an-exp" type="number" value="${opExp}" class="input-ui w-24 p-1.5 text-xs text-center" />
+            <button id="an-exp-save" type="button" class="btn-primary px-3 py-1.5 rounded-lg text-xs font-bold">اعتماد</button>
+          </div>
+        </div>
+        <div class="card p-4 text-xs text-[var(--ink-muted)]">
+          ده العرض **المبسط** لمتابعة الأرقام اليومية بسرعة. اختار <strong>دقيق</strong> للرسوم البيانية وأداء المنتجات، أو <strong>أكثر دقة</strong> للربحية وأوقات الذروة والعملاء.
+        </div>
+      `;
+    } else if (lvl === 'detailed') {
+      const mTotal = orders.length || 1;
+      bodyHtml = `
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 text-center">
+          <div class="card p-3.5"><div class="text-[11px] text-[var(--ink-muted)]">مكتمل ومؤكد</div><div class="text-xl font-extrabold text-emerald-600">${valid.length}</div></div>
+          <div class="card p-3.5"><div class="text-[11px] text-[var(--ink-muted)]">قيد التنفيذ</div><div class="text-xl font-extrabold text-amber-600">${pending.length}</div></div>
+          <div class="card p-3.5"><div class="text-[11px] text-[var(--ink-muted)]">ملغي</div><div class="text-xl font-extrabold text-rose-600">${cancelled.length}</div></div>
+          <div class="card p-3.5"><div class="text-[11px] text-[var(--ink-muted)]">هامش الربح الإجمالي</div><div class="text-xl font-extrabold text-[#9A4A1C]">${marginPct.toFixed(1)}%</div></div>
+        </div>
+        <div class="card p-4 space-y-2">
+          <div class="font-bold text-xs">توزيع طرق الطلب</div>
+          <div class="grid grid-cols-3 gap-2 text-center text-xs">
+            <div class="soft-box p-2.5"><div class="font-extrabold">${mCounts.pickup}</div><div class="text-[var(--ink-muted)]">استلام (${Math.round(mCounts.pickup / mTotal * 100)}%)</div></div>
+            <div class="soft-box p-2.5"><div class="font-extrabold">${mCounts.delivery}</div><div class="text-[var(--ink-muted)]">توصيل (${Math.round(mCounts.delivery / mTotal * 100)}%)</div></div>
+            <div class="soft-box p-2.5"><div class="font-extrabold">${mCounts.qr_table}</div><div class="text-[var(--ink-muted)]">QR طاولة (${Math.round(mCounts.qr_table / mTotal * 100)}%)</div></div>
+          </div>
+        </div>
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div class="card p-4"><div class="font-bold text-xs mb-2">المنتجات الأكثر مبيعاً</div><div class="relative h-64"><canvas id="ch-prod"></canvas></div></div>
+          <div class="card p-4"><div class="font-bold text-xs mb-2">توزيع طرق الاستلام</div><div class="relative h-64"><canvas id="ch-meth"></canvas></div></div>
+        </div>
+        <div class="card p-4 space-y-2 overflow-x-auto">
+          <div class="font-bold text-sm">أداء المنتجات (الكمية والمبيعات)</div>
+          <table class="w-full text-xs text-right border-collapse">
+            <thead>
+              <tr class="border-b border-[var(--border)] text-[var(--ink-muted)]">
+                <th class="py-2 px-2">المنتج</th>
+                <th class="py-2 px-2">الكمية</th>
+                <th class="py-2 px-2">الإيراد</th>
+                <th class="py-2 px-2">المساهمة</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${pList.length ? pList.map(p => `
+                <tr class="border-b border-[var(--border)]/60">
+                  <td class="py-2 px-2 font-bold">${escapeHtml(p.name)}</td>
+                  <td class="py-2 px-2">${p.qty}</td>
+                  <td class="py-2 px-2">${money(p.rev)}</td>
+                  <td class="py-2 px-2">${totalSales > 0 ? (p.rev / totalSales * 100).toFixed(1) : '0.0'}%</td>
+                </tr>
+              `).join('') : `<tr><td colspan="4" class="py-4 text-center text-[var(--ink-muted)]">لا توجد مبيعات مكتملة بعد.</td></tr>`}
+            </tbody>
+          </table>
+        </div>
+      `;
+    } else {
+      bodyHtml = `
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+          <div class="card p-3.5"><div class="text-[11px] text-[var(--ink-muted)]">وقت الذروة الأعلى</div><div class="text-sm font-extrabold text-amber-600 mt-1">${peakHourText}</div></div>
+          <div class="card p-3.5"><div class="text-[11px] text-[var(--ink-muted)]">العملاء الفريدون / المتكررون</div><div class="text-lg font-extrabold mt-0.5">${uniqueCusts} / ${repeatCusts}</div></div>
+          <div class="card p-3.5"><div class="text-[11px] text-[var(--ink-muted)]">متوسط إنفاق العميل</div><div class="text-lg font-extrabold mt-0.5">${money(avgPerCust)}</div></div>
+          <div class="card p-3.5"><div class="text-[11px] text-[var(--ink-muted)]">طلبات بخصم / مناسبات</div><div class="text-lg font-extrabold mt-0.5">${couponOrders} / ${evBookings.length}</div></div>
+        </div>
+        <div class="card p-4 space-y-2 overflow-x-auto">
+          <div class="font-bold text-sm">تحليل الربحية لكل منتج (مبيعات − تكلفة = صافي)</div>
+          <table class="w-full text-xs text-right border-collapse">
+            <thead>
+              <tr class="border-b border-[var(--border)] text-[var(--ink-muted)]">
+                <th class="py-2 px-2">المنتج</th>
+                <th class="py-2 px-2">الكمية</th>
+                <th class="py-2 px-2">المبيعات</th>
+                <th class="py-2 px-2">التكلفة</th>
+                <th class="py-2 px-2">الربح</th>
+                <th class="py-2 px-2">الهامش</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${pList.length ? pList.map(p => {
+                const prof = p.rev - p.cost;
+                const mg = p.rev > 0 ? (prof / p.rev * 100) : 0;
+                return `
+                  <tr class="border-b border-[var(--border)]/60">
+                    <td class="py-2 px-2 font-bold">${escapeHtml(p.name)}</td>
+                    <td class="py-2 px-2">${p.qty}</td>
+                    <td class="py-2 px-2">${money(p.rev)}</td>
+                    <td class="py-2 px-2">${money(p.cost)}</td>
+                    <td class="py-2 px-2 font-extrabold ${prof >= 0 ? 'text-emerald-600' : 'text-rose-600'}">${money(prof)}</td>
+                    <td class="py-2 px-2">${mg.toFixed(1)}%</td>
+                  </tr>
+                `;
+              }).join('') : `<tr><td colspan="6" class="py-4 text-center text-[var(--ink-muted)]">لا توجد بيانات ربحية بعد.</td></tr>`}
+            </tbody>
+          </table>
+        </div>
+        <div class="card p-4 space-y-2 overflow-x-auto">
+          <div class="font-bold text-sm">سجل تفصيلي للطلبات المكتملة (${valid.length})</div>
+          <table class="w-full text-xs text-right border-collapse">
+            <thead>
+              <tr class="border-b border-[var(--border)] text-[var(--ink-muted)]">
+                <th class="py-2 px-2">الطلب</th>
+                <th class="py-2 px-2">العميل</th>
+                <th class="py-2 px-2">الطريقة</th>
+                <th class="py-2 px-2">الصافي</th>
+                <th class="py-2 px-2">التكلفة</th>
+                <th class="py-2 px-2">الربح</th>
+                <th class="py-2 px-2">التاريخ</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${valid.length ? valid.map(o => {
+                const oc = (o.items || []).reduce((a, i) => a + Number(i.cost || 0) * Number(i.qty || 0), 0);
+                const op = Number(o.total || 0) - oc;
+                return `
+                  <tr class="border-b border-[var(--border)]/60">
+                    <td class="py-2 px-2 font-mono">${escapeHtml(o.id || '')}</td>
+                    <td class="py-2 px-2">${escapeHtml(o.customerName || '—')}</td>
+                    <td class="py-2 px-2">${o.method === 'delivery' ? 'توصيل' : (o.method === 'qr_table' ? 'QR' : 'استلام')}</td>
+                    <td class="py-2 px-2 font-bold">${money(o.total)}</td>
+                    <td class="py-2 px-2">${money(oc)}</td>
+                    <td class="py-2 px-2 font-extrabold ${op >= 0 ? 'text-emerald-600' : 'text-rose-600'}">${money(op)}</td>
+                    <td class="py-2 px-2 text-[var(--ink-muted)]">${o.createdAt ? new Date(o.createdAt).toLocaleString('ar-EG') : '—'}</td>
+                  </tr>
+                `;
+              }).join('') : `<tr><td colspan="7" class="py-4 text-center text-[var(--ink-muted)]">لا توجد طلبات مكتملة ومؤكدة بعد.</td></tr>`}
+            </tbody>
+          </table>
+        </div>
+      `;
+    }
 
     container.innerHTML = `
       <div class="space-y-4">
@@ -3031,33 +3234,24 @@
             <button id="exp-pdf" type="button" class="btn-primary px-3 py-2 rounded-xl text-xs font-bold">تصدير PDF</button>
           </div>
         </div>
-        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
-          <div class="card p-4"><div class="text-xs text-[var(--ink-muted)]">المبيعات المؤكدة</div><div class="text-xl font-extrabold text-[#9A4A1C]">${money(totalSales)}</div></div>
-          <div class="card p-4"><div class="text-xs text-[var(--ink-muted)]">الطلبات (مكتمل / ملغي)</div><div class="text-xl font-extrabold">${orders.length} (${valid.length}/${cancelled.length})</div></div>
-          <div class="card p-4"><div class="text-xs text-[var(--ink-muted)]">متوسط الطلب</div><div class="text-xl font-extrabold">${money(avg)}</div></div>
-          <div class="card p-4"><div class="text-xs text-[var(--ink-muted)]">إجمالي الخصومات</div><div class="text-xl font-extrabold">${money(totalDiscounts)}</div></div>
+        <div class="flex flex-wrap gap-2 no-print">
+          ${tabBtn('simple', 'مبسط', 'ملخص سريع')}
+          ${tabBtn('detailed', 'دقيق', 'رسوم وأداء')}
+          ${tabBtn('ultra', 'أكثر دقة', 'ربحية وذروة')}
         </div>
-        <div class="card p-4 flex flex-wrap justify-between items-center gap-3">
-          <div>
-            <div class="text-xs font-bold">صافي الربح (منفصل عن المبيعات)</div>
-            ${db().expensesEntered
-              ? `<div class="text-lg font-extrabold ${netProfit >= 0 ? 'text-emerald-700' : 'text-rose-700'}">${money(netProfit)}</div><div class="text-[11px] text-[var(--ink-muted)]">تكلفة المنتجات: ${money(cogs)} • المصروفات: ${money(db().operatingExpenses)}</div>`
-              : `<div class="text-xs text-[var(--ink-muted)]">أدخل المصروفات التشغيلية لحساب صافي الربح.</div>`}
-          </div>
-          <div class="flex gap-1.5 no-print">
-            <input id="an-exp" type="number" value="${db().operatingExpenses}" class="input-ui w-24 p-1.5 text-xs text-center" />
-            <button id="an-exp-save" type="button" class="btn-primary px-3 py-1.5 rounded-lg text-xs font-bold">اعتماد</button>
-          </div>
-        </div>
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-          <div class="card p-4"><div class="font-bold text-xs mb-2">المنتجات الأكثر مبيعاً</div><div class="relative h-64"><canvas id="ch-prod"></canvas></div></div>
-          <div class="card p-4"><div class="font-bold text-xs mb-2">توزيع طرق الاستلام</div><div class="relative h-64"><canvas id="ch-meth"></canvas></div></div>
-        </div>
+        ${bodyHtml}
       </div>
     `;
+
+    container.querySelectorAll('[data-an-lvl]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        ui.analyticsLevel = btn.getAttribute('data-an-lvl') || 'simple';
+        renderAdminAnalytics(container);
+      });
+    });
     document.getElementById('an-exp-save')?.addEventListener('click', () => {
       db().operatingExpenses = Math.max(0, Number(document.getElementById('an-exp').value || 0));
-      db().expensesEntered = true; saveState(); render();
+      db().expensesEntered = true; saveState(); renderAdminAnalytics(container);
     });
     document.getElementById('exp-csv')?.addEventListener('click', () => {
       const header = ['رقم الطلب', 'العميل', 'الطريقة', 'الحالة', 'الدفع', 'الصافي', 'التاريخ'];
@@ -3070,23 +3264,30 @@
     });
     document.getElementById('exp-pdf')?.addEventListener('click', () => window.print());
 
-    if (window.Chart) {
-      const pCounts = {};
-      valid.forEach(o => o.items.forEach(i => { pCounts[i.name] = (pCounts[i.name] || 0) + i.qty; }));
-      const pKeys = Object.keys(pCounts);
-      ui.charts.prod = new Chart(document.getElementById('ch-prod'), {
-        type: 'bar',
-        data: { labels: pKeys.length ? pKeys : ['لا توجد بيانات'], datasets: [{ label: 'الكمية', data: pKeys.length ? pKeys.map(k => pCounts[k]) : [0], backgroundColor: '#9A4A1C' }] },
-        options: { responsive: true, maintainAspectRatio: false }
-      });
-      const mCounts = { pickup: 0, delivery: 0, qr_table: 0 };
-      orders.forEach(o => { mCounts[o.method] = (mCounts[o.method] || 0) + 1; });
-      ui.charts.meth = new Chart(document.getElementById('ch-meth'), {
-        type: 'doughnut',
-        data: { labels: ['استلام', 'توصيل', 'QR طاولة'], datasets: [{ data: [mCounts.pickup, mCounts.delivery, mCounts.qr_table], backgroundColor: ['#2563EB', '#D97706', '#059669'] }] },
-        options: { responsive: true, maintainAspectRatio: false }
-      });
+    if (lvl === 'detailed' && window.Chart) {
+      const prodCanvas = document.getElementById('ch-prod');
+      const methCanvas = document.getElementById('ch-meth');
+      if (prodCanvas) {
+        if (ui.charts.prod) { try { ui.charts.prod.destroy(); } catch {} }
+        const pCounts = {};
+        valid.forEach(o => (o.items || []).forEach(i => { pCounts[i.name] = (pCounts[i.name] || 0) + i.qty; }));
+        const pKeys = Object.keys(pCounts);
+        ui.charts.prod = new Chart(prodCanvas, {
+          type: 'bar',
+          data: { labels: pKeys.length ? pKeys : ['لا توجد بيانات'], datasets: [{ label: 'الكمية', data: pKeys.length ? pKeys.map(k => pCounts[k]) : [0], backgroundColor: '#9A4A1C' }] },
+          options: { responsive: true, maintainAspectRatio: false }
+        });
+      }
+      if (methCanvas) {
+        if (ui.charts.meth) { try { ui.charts.meth.destroy(); } catch {} }
+        ui.charts.meth = new Chart(methCanvas, {
+          type: 'doughnut',
+          data: { labels: ['استلام', 'توصيل', 'QR طاولة'], datasets: [{ data: [mCounts.pickup, mCounts.delivery, mCounts.qr_table], backgroundColor: ['#2563EB', '#D97706', '#059669'] }] },
+          options: { responsive: true, maintainAspectRatio: false }
+        });
+      }
     }
+    if (window.lucide) window.lucide.createIcons();
   }
 
   function renderAdminSettings(container) {
