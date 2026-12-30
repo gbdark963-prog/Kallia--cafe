@@ -1264,6 +1264,7 @@
         { id: 'qr', label: 'QR الطاولات', icon: 'qr-code' },
         ...(state.features.analytics ? [{ id: 'analytics', label: 'التحليلات', icon: 'bar-chart-3' }] : []),
         ...(ui.adminRole === 'owner' ? [{ id: 'security', label: 'الأمان وكلمة المرور العليا', icon: 'shield-alert' }] : []),
+        ...(ui.adminRole === 'owner' ? [{ id: 'private-feedback', label: 'تقييمات سرية للمالك', icon: 'lock' }] : []),
         { id: 'settings', label: 'الإعدادات والسجل', icon: 'settings' },
         { id: 'help', label: 'المساعدة والنسخ', icon: 'help-circle' }
       ];
@@ -1378,6 +1379,12 @@
                 <button type="button" id="share-site-btn" class="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 bg-white/15 hover:bg-white/25 border border-white/30 text-white px-4 py-2.5 rounded-xl font-bold text-xs sm:text-sm transition">
                   <i data-lucide="share-2" class="w-4 h-4 text-amber-300 shrink-0"></i>
                   <span>${ui.lang === 'ar' ? 'مشاركة الموقع' : 'Share Site'}</span>
+                </button>
+              </div>
+              <div class="pt-1">
+                <button type="button" id="open-private-fb-btn" class="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-black/25 hover:bg-black/35 border border-amber-300/40 text-amber-100 px-4 py-2 rounded-xl font-bold text-xs transition">
+                  <i data-lucide="lock" class="w-3.5 h-3.5 text-amber-300 shrink-0"></i>
+                  <span>${ui.lang === 'ar' ? 'تقييم سري لمدير الكافيه فقط' : 'Private Feedback for Owner Only'}</span>
                 </button>
               </div>
             </div>
@@ -2410,7 +2417,7 @@
         ui.adminAuthed = true;
         ui.adminRole = chosenRole;
         ui.adminSessionVersion = sec.sessionVersion;
-        if (chosenRole === 'staff' && ui.adminTab === 'security') ui.adminTab = 'orders';
+        if (chosenRole === 'staff' && (ui.adminTab === 'security' || ui.adminTab === 'private-feedback')) ui.adminTab = 'orders';
         logSecurityEvent('تسجيل دخول إداري', `دخول ناجح بصلاحية: ${chosenRole === 'owner' ? 'مالك' : 'موظف'}`);
         toast('تم تسجيل الدخول للوحة الإدارة.', 'success');
         render();
@@ -3199,6 +3206,7 @@
     }
     if (typeof envObj.lastBackupAt !== 'string') envObj.lastBackupAt = '';
     if (!Array.isArray(envObj.announcements)) envObj.announcements = [];
+    if (!Array.isArray(envObj.privateFeedback)) envObj.privateFeedback = [];
     return envObj;
   }
 
@@ -3685,6 +3693,7 @@
       else if (ui.adminTab === 'qr') renderAdminQR(box);
       else if (ui.adminTab === 'analytics') renderAdminAnalytics(box);
       else if (ui.adminTab === 'security') renderAdminSecurity(box);
+      else if (ui.adminTab === 'private-feedback') renderAdminPrivateFeedback(box);
       else if (ui.adminTab === 'events') renderAdminEvents(box);
       else if (ui.adminTab === 'announcements') renderAdminAnnouncements(box);
       else if (ui.adminTab === 'gallery') renderAdminGallery(box);
@@ -4300,11 +4309,354 @@
     }
   });
 
+  // =========================================================================
+  // Private Owner Feedback (Hidden from customers & AI, 1/week limit,
+  // auto profanity filter, locked behind Master Password for owner only)
+  // =========================================================================
+  let privateFeedbackUnlocked = false;
+  const PF_WEEK_MS = 7 * 24 * 60 * 60 * 1000;
+  const PF_LS_KEY = 'kallia_last_pf_ts_v1';
+
+  // Common Arabic/Egyptian & English abusive terms list (client-side filter)
+  const BAD_WORDS_RAW = [
+    'كلب', 'حمار', 'غبي', 'احمق', 'وسخ', 'قذر', 'زباله', 'حقير', 'تافه', 'سافل', 'منحط',
+    'ابن الكلب', 'ابن الحرام', 'ياكلب', 'ياحمار', 'لعنه', 'يلعن', 'انقلع', 'اخرس', 'طز',
+    'متخلف', 'معفن', 'نجس', 'شرموط', 'شرموطه', 'عرص', 'خول', 'منيوك', 'قحبه', 'كس ام',
+    'كسمك', 'زب', 'طيز', 'احا', 'نيك', 'يلعن ابوك', 'ملعون', 'منافق', 'نصاب', 'حرامي',
+    'fuck', 'fucking', 'shit', 'bitch', 'asshole', 'bastard', 'idiot', 'stupid', 'damn', 'crap', 'motherfucker', 'dick', 'pussy', 'slut', 'whore'
+  ];
+
+  function normForFilter(s) {
+    return String(s || '')
+      .toLowerCase()
+      .replace(/[\u064B-\u065F\u0670\u0640]/g, '')
+      .replace(/[أإآ]/g, 'ا')
+      .replace(/ة/g, 'ه')
+      .replace(/ى/g, 'ي')
+      .replace(/(.)\1{2,}/g, '$1$1');
+  }
+
+  function filterProfanityAuto(rawText) {
+    const original = String(rawText || '').trim();
+    if (!original) return { clean: '', hadProfanity: false, filteredCount: 0 };
+    const normBad = BAD_WORDS_RAW.map(w => ({ raw: w, norm: normForFilter(w) })).sort((a, b) => b.norm.length - a.norm.length);
+    const words = original.split(/(\s+)/);
+    let filteredCount = 0;
+    const cleanedWords = words.map(token => {
+      if (!token.trim()) return token;
+      const nTok = normForFilter(token.replace(/[^\u0600-\u06FFa-z0-9]/gi, ''));
+      if (!nTok) return token;
+      for (const bw of normBad) {
+        if (!bw.norm.includes(' ') && nTok === bw.norm) {
+          filteredCount++;
+          return '';
+        }
+      }
+      return token;
+    });
+    let joined = cleanedWords.join('').replace(/\s{2,}/g, ' ').trim();
+    // Phrase check for multi-word insults
+    for (const bw of normBad) {
+      if (bw.norm.includes(' ')) {
+        const nJoined = normForFilter(joined);
+        if (nJoined.includes(bw.norm)) {
+          filteredCount++;
+          joined = joined.replace(new RegExp(bw.raw.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi'), '').replace(/\s{2,}/g, ' ').trim();
+        }
+      }
+    }
+    // Second pass substring safety check for attached prefixes like و/ي/يا
+    const nFinal = normForFilter(joined);
+    for (const bw of normBad) {
+      if (bw.norm.length >= 4 && !bw.norm.includes(' ') && nFinal.includes(bw.norm)) {
+        const tokens2 = joined.split(' ');
+        joined = tokens2.filter(tk => {
+          if (normForFilter(tk).includes(bw.norm)) {
+            filteredCount++;
+            return false;
+          }
+          return true;
+        }).join(' ').replace(/\s{2,}/g, ' ').trim();
+      }
+    }
+    return { clean: joined, hadProfanity: filteredCount > 0, filteredCount };
+  }
+
+  function getPrivateFeedbackCooldownMs() {
+    const now = Date.now();
+    let latest = 0;
+    try {
+      const lsTs = Number(localStorage.getItem(PF_LS_KEY) || 0);
+      if (lsTs > latest) latest = lsTs;
+    } catch {}
+    const d = ensurePhase2Data(db());
+    const myKey = state.deviceCustomerKey || '';
+    if (myKey && Array.isArray(d.privateFeedback)) {
+      d.privateFeedback.forEach(item => {
+        if (item && item.customerKey === myKey) {
+          const ts = Date.parse(item.createdAt || '') || 0;
+          if (ts > latest) latest = ts;
+        }
+      });
+    }
+    const diff = (latest + PF_WEEK_MS) - now;
+    return diff > 0 ? diff : 0;
+  }
+
+  function formatRemainingTime(ms) {
+    const totalHours = Math.ceil(ms / (60 * 60 * 1000));
+    const days = Math.floor(totalHours / 24);
+    const hours = totalHours % 24;
+    if (ui.lang === 'en') return days > 0 ? `${days}d ${hours}h` : `${hours}h`;
+    if (days > 0) return `${days} يوم${hours > 0 ? ' و ' + hours + ' ساعة' : ''}`;
+    return `${hours} ساعة`;
+  }
+
+  function openPrivateFeedbackModal() {
+    const isAr = ui.lang === 'ar';
+    const remMs = getPrivateFeedbackCooldownMs();
+    const prods = (db().products || []).filter(p => p && p.available !== false);
+    const title = isAr ? 'تقييم سري لمدير الكافيه فقط' : 'Private Feedback for Owner Only';
+
+    if (remMs > 0) {
+      const body = `
+        <div class="space-y-3 text-sm text-center py-2">
+          <div class="w-12 h-12 mx-auto rounded-full bg-amber-500/15 border border-amber-500/40 flex items-center justify-center">
+            <i data-lucide="clock" class="w-6 h-6 text-amber-600 dark:text-amber-300"></i>
+          </div>
+          <div class="font-extrabold">${isAr ? 'تم إرسال تقييمك الأسبوعي بالفعل' : 'Weekly feedback already submitted'}</div>
+          <p class="text-xs text-[var(--ink-muted)] leading-relaxed">
+            ${isAr ? `لحماية النظام من الإزعاج، يُسمح لكل حساب/جهاز بتقييم خاص واحد فقط كل أسبوع. يمكنك الإرسال مرة أخرى بعد <strong>${formatRemainingTime(remMs)}</strong>.` : `To prevent spam, one private review is allowed per week. You can submit again in <strong>${formatRemainingTime(remMs)}</strong>.`}
+          </p>
+        </div>
+      `;
+      if (typeof openModal === 'function') openModal(title, body);
+      if (window.lucide) window.lucide.createIcons();
+      return;
+    }
+
+    const opts = [
+      `<option value="${isAr ? 'تقييم عام للكافيه' : 'General Cafe Feedback'}">${isAr ? 'تقييم عام للكافيه والخدمة' : 'General Cafe & Service'}</option>`,
+      ...prods.map(p => {
+        const nm = escapeHtml(isAr ? (p.nameAr || p.name || p.nameEn) : (p.nameEn || p.nameAr || p.name));
+        return `<option value="${nm}">${nm}</option>`;
+      })
+    ].join('');
+
+    const body = `
+      <form id="pf-form" class="space-y-3 text-sm">
+        <div class="rounded-xl bg-amber-500/10 border border-amber-500/35 p-3 text-xs leading-relaxed">
+          <strong class="block mb-0.5">${isAr ? 'خصوصية تامة:' : 'Completely Private:'}</strong>
+          ${isAr ? 'تقييمك لا يظهر لأي عميل ولا للمساعد الذكي — يراه <strong>مدير الكافيه فقط</strong> بكلمة المرور العليا. متاح تقييم واحد أسبوعياً، وأي ألفاظ مسيئة يتم حذفها تلقائياً.' : 'Visible to the <strong>owner only</strong> via Master Password. Limited to 1 per week; abusive words are automatically removed.'}
+        </div>
+        <div class="space-y-1">
+          <label class="text-xs font-bold">${isAr ? 'المنتج / الموضوع' : 'Product / Topic'}</label>
+          <select id="pf-product" class="input-ui w-full p-2.5 text-sm">${opts}</select>
+        </div>
+        <div class="space-y-1">
+          <label class="text-xs font-bold">${isAr ? 'تقييمك بالنجوم' : 'Rating'}</label>
+          <div class="flex gap-1.5" id="pf-stars">
+            ${[1,2,3,4,5].map(n => `<button type="button" data-pf-star="${n}" class="flex-1 py-2 rounded-xl border border-[var(--border)] bg-[var(--surface-soft)] font-extrabold text-sm hover:border-amber-500 transition ${n <= 5 ? 'text-amber-500 border-amber-500/60 bg-amber-500/10' : ''}">★ ${n}</button>`).join('')}
+          </div>
+          <input id="pf-rating" type="hidden" value="5">
+        </div>
+        <div class="space-y-1">
+          <label class="text-xs font-bold">${isAr ? 'اكتب رأيك بصراحة (ممنوع السب)' : 'Your Honest Feedback (No profanity)'} *</label>
+          <textarea id="pf-comment" rows="3" maxlength="500" required placeholder="${isAr ? 'اكتب ملاحظتك عن الطعم، الخدمة، السعر، أو أي اقتراح...' : 'Write your feedback about taste, service, or suggestions...'}" class="input-ui w-full p-2.5 text-sm"></textarea>
+        </div>
+        <button type="submit" class="w-full bg-amber-500 hover:bg-amber-600 text-[#1F1A17] py-2.5 rounded-xl font-extrabold text-sm">${isAr ? 'إرسال للمدير فقط' : 'Send to Owner Only'}</button>
+      </form>
+    `;
+    if (typeof openModal === 'function') openModal(title, body);
+    setTimeout(() => {
+      const form = document.getElementById('pf-form');
+      const starBtns = document.querySelectorAll('[data-pf-star]');
+      const ratingInput = document.getElementById('pf-rating');
+      starBtns.forEach(b => {
+        b.addEventListener('click', () => {
+          const val = Number(b.getAttribute('data-pf-star')) || 5;
+          if (ratingInput) ratingInput.value = String(val);
+          starBtns.forEach(x => {
+            const xn = Number(x.getAttribute('data-pf-star'));
+            x.classList.toggle('text-amber-500', xn <= val);
+            x.classList.toggle('border-amber-500/60', xn <= val);
+            x.classList.toggle('bg-amber-500/10', xn <= val);
+          });
+        });
+      });
+      if (form) {
+        form.addEventListener('submit', (e) => {
+          e.preventDefault();
+          if (getPrivateFeedbackCooldownMs() > 0) {
+            if (typeof toast === 'function') toast(isAr ? 'متاح تقييم واحد فقط في الأسبوع.' : 'Only one private review per week is allowed.', 'error');
+            return;
+          }
+          const productName = (document.getElementById('pf-product').value || '').trim();
+          const rating = Math.min(5, Math.max(1, Number(document.getElementById('pf-rating').value) || 5));
+          const rawComment = (document.getElementById('pf-comment').value || '').trim();
+          if (!rawComment) return;
+          const filtered = filterProfanityAuto(rawComment);
+          if (!filtered.clean) {
+            if (typeof toast === 'function') toast(isAr ? 'تم رفض الرسالة لاحتوائها على ألفاظ غير لائقة فقط. اكتب ملاحظتك باحترام.' : 'Message rejected because it only contained offensive words.', 'error');
+            return;
+          }
+          const d = ensurePhase2Data(db());
+          const nowIso = new Date().toISOString();
+          d.privateFeedback.unshift({
+            id: 'pf-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+            productName: productName || (isAr ? 'تقييم عام للكافيه' : 'General'),
+            rating,
+            comment: filtered.clean,
+            hadProfanity: filtered.hadProfanity,
+            filteredCount: filtered.filteredCount,
+            customerKey: state.deviceCustomerKey || '',
+            createdAt: nowIso
+          });
+          try { localStorage.setItem(PF_LS_KEY, String(Date.now())); } catch {}
+          saveState();
+          if (typeof closeModal === 'function') closeModal();
+          if (typeof toast === 'function') {
+            toast(
+              filtered.hadProfanity
+                ? (isAr ? 'تم إرسال تقييمك للمدير بعد حذف الألفاظ المسيئة تلقائياً.' : 'Sent to owner after removing offensive words automatically.')
+                : (isAr ? 'تم إرسال تقييمك السري لمدير الكافيه بنجاح!' : 'Private feedback sent to owner!'),
+              'success'
+            );
+          }
+        });
+      }
+    }, 30);
+  }
+
+  function renderAdminPrivateFeedback(box) {
+    if (ui.adminRole !== 'owner') {
+      box.innerHTML = `<div class="card p-6 text-center text-rose-700 font-bold text-sm">غير مصرح للموظفين بالوصول إلى التقييمات السرية للمالك.</div>`;
+      return;
+    }
+    const sec = ensureSecurityState();
+    const d = ensurePhase2Data(db());
+    const list = (d.privateFeedback || []).slice();
+
+    if (!privateFeedbackUnlocked) {
+      box.innerHTML = `
+        <div class="card p-6 max-w-md mx-auto space-y-4 text-center">
+          <div class="w-14 h-14 mx-auto rounded-2xl bg-amber-500/15 border border-amber-500/40 flex items-center justify-center">
+            <i data-lucide="lock" class="w-7 h-7 text-amber-600 dark:text-amber-300"></i>
+          </div>
+          <div class="space-y-1">
+            <h2 class="text-lg font-extrabold">صندوق التقييمات السرية للمالك</h2>
+            <p class="text-xs text-[var(--ink-muted)] leading-relaxed">هذا القسم مخفي تماماً عن الزبائن والموظفين والمساعد الذكي. أدخل <strong>كلمة المرور العليا (Master Password)</strong> لفتح التقييمات.</p>
+          </div>
+          <form id="pf-unlock-form" class="space-y-3 text-right">
+            <input id="pf-master-input" type="password" required placeholder="أدخل كلمة المرور العليا" class="input-ui w-full p-3 text-sm rounded-xl">
+            <div id="pf-unlock-err" class="hidden text-xs font-bold text-rose-600"></div>
+            <button type="submit" class="w-full bg-amber-500 hover:bg-amber-600 text-[#1F1A17] py-2.5 rounded-xl font-extrabold text-sm">فتح الصندوق السري</button>
+          </form>
+        </div>
+      `;
+      const uForm = document.getElementById('pf-unlock-form');
+      if (uForm) {
+        uForm.addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const errEl = document.getElementById('pf-unlock-err');
+          const lockSec = (typeof getLockRemainingSeconds === 'function') ? getLockRemainingSeconds() : 0;
+          if (lockSec > 0) {
+            if (errEl) { errEl.textContent = `مقفول مؤقتاً لمدة ${lockSec} ثانية.`; errEl.classList.remove('hidden'); }
+            return;
+          }
+          const pw = (document.getElementById('pf-master-input').value || '');
+          if (!sec.masterPasswordHash) {
+            if (errEl) { errEl.textContent = 'لم يتم إعداد كلمة المرور العليا بعد من تبويب الأمان.'; errEl.classList.remove('hidden'); }
+            return;
+          }
+          const ok = await verifySecret(pw, sec.masterPasswordHash);
+          if (!ok) {
+            if (typeof recordFailedAuth === 'function') recordFailedAuth();
+            if (errEl) { errEl.textContent = 'كلمة المرور العليا غير صحيحة.'; errEl.classList.remove('hidden'); }
+            return;
+          }
+          privateFeedbackUnlocked = true;
+          render();
+        });
+      }
+      if (window.lucide) window.lucide.createIcons();
+      return;
+    }
+
+    const avg = list.length ? (list.reduce((a, r) => a + (Number(r.rating) || 0), 0) / list.length).toFixed(1) : '—';
+    const filteredCount = list.filter(x => x.hadProfanity).length;
+
+    box.innerHTML = `
+      <div class="space-y-4">
+        <div class="card p-4 sm:p-5 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-lg font-extrabold flex items-center gap-2">
+                <i data-lucide="shield-check" class="w-5 h-5 text-emerald-500"></i>
+                التقييمات السرية للمالك فقط
+              </h2>
+              <p class="text-xs text-[var(--ink-muted)]">لا يراها أي زبون أو موظف — كل جهاز مسموح له بتقييم واحد في الأسبوع مع فلترة تلقائية للسب.</p>
+            </div>
+            <button id="pf-lock-btn" type="button" class="btn-soft px-3.5 py-2 rounded-xl text-xs font-bold text-rose-700 dark:text-rose-300 flex items-center gap-1.5">
+              <i data-lucide="lock" class="w-3.5 h-3.5"></i> قفل الصندوق
+            </button>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2 text-center text-xs">
+            <div class="soft-box p-3"><div class="text-lg font-extrabold">${list.length}</div><div class="text-[var(--ink-muted)]">إجمالي التقييمات</div></div>
+            <div class="soft-box p-3"><div class="text-lg font-extrabold text-amber-500">${avg}</div><div class="text-[var(--ink-muted)]">متوسط النجوم</div></div>
+            <div class="soft-box p-3"><div class="text-lg font-extrabold text-rose-500">${filteredCount}</div><div class="text-[var(--ink-muted)]">تم تنظيف السب</div></div>
+          </div>
+
+          <div class="space-y-3">
+            ${list.length ? list.map(item => `
+              <div class="rounded-2xl border border-[var(--border)] bg-[var(--surface-soft)] p-4 space-y-2">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <div class="flex flex-wrap items-center gap-2">
+                    <span class="font-extrabold text-sm">${escapeHtml(item.productName || 'تقييم عام')}</span>
+                    <span class="text-xs font-extrabold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-700 dark:text-amber-300">★ ${item.rating || 5} / 5</span>
+                    ${item.hadProfanity ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-500/15 text-rose-700 dark:text-rose-300">تم حذف ${item.filteredCount || 1} لفظ مسيء تلقائياً</span>` : ''}
+                  </div>
+                  <span class="text-[11px] text-[var(--ink-muted)]">${item.createdAt ? new Date(item.createdAt).toLocaleString('ar-EG') : ''}</span>
+                </div>
+                <p class="text-sm leading-relaxed whitespace-pre-line">${escapeHtml(item.comment || '')}</p>
+                <div class="pt-1">
+                  <button type="button" data-pf-del="${escapeHtml(item.id)}" class="px-3 py-1 rounded-lg text-xs font-bold border border-rose-500/40 text-rose-600 dark:text-rose-400 bg-[var(--surface)]">حذف</button>
+                </div>
+              </div>
+            `).join('') : `<div class="rounded-xl border border-dashed border-[var(--border)] p-6 text-center text-xs text-[var(--ink-muted)]">لا توجد تقييمات سرية من الزبائن بعد.</div>`}
+          </div>
+        </div>
+      </div>
+    `;
+
+    const lockBtn = document.getElementById('pf-lock-btn');
+    if (lockBtn) lockBtn.addEventListener('click', () => { privateFeedbackUnlocked = false; render(); });
+
+    box.querySelectorAll('[data-pf-del]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const id = btn.getAttribute('data-pf-del');
+        const data = ensurePhase2Data(db());
+        data.privateFeedback = data.privateFeedback.filter(x => x.id !== id);
+        saveState();
+        if (typeof toast === 'function') toast('تم حذف التقييم السري', 'success');
+        render();
+      });
+    });
+    if (window.lucide) window.lucide.createIcons();
+  }
+
+  document.addEventListener('click', (e) => {
+    if (e.target && e.target.closest && e.target.closest('#open-private-fb-btn')) {
+      openPrivateFeedbackModal();
+    }
+  });
+
   // Global Listeners
   document.getElementById('brand-home-btn').addEventListener('click', () => { ui.role = 'customer'; ui.customerTab = 'home'; render(); });
   document.getElementById('lang-btn').addEventListener('click', () => { ui.lang = ui.lang === 'ar' ? 'en' : 'ar'; render(); });
   document.getElementById('theme-btn').addEventListener('click', () => { ui.dark = !ui.dark; render(); });
-  document.getElementById('role-toggle-btn').addEventListener('click', () => { ui.role = ui.role === 'customer' ? 'admin' : 'customer'; render(); });
+  document.getElementById('role-toggle-btn').addEventListener('click', () => { privateFeedbackUnlocked = false; ui.role = ui.role === 'customer' ? 'admin' : 'customer'; render(); });
   document.getElementById('fab-reserve-btn').addEventListener('click', openReservationModal);
   document.getElementById('qr-clear-btn').addEventListener('click', () => { ui.activeTable = null; ui.orderMethod = 'pickup'; render(); });
   document.getElementById('modal-close-btn').addEventListener('click', closeModal);
