@@ -410,45 +410,106 @@
     .ktb-track, .ktb-shimmer { animation: none !important; }
   }
 
-  /* ===== Dynamic Starry Midnight Blue (Night) / Bright Sun (Day) Theme ===== */
-  body.sky-night {
-    background: radial-gradient(ellipse at 85% 0%, #163063 0%, #0B1733 42%, #050B1C 100%) !important;
-    color: #E8F0FF !important;
-    --header-bg: rgba(7, 17, 40, 0.92);
+  /* ===== FULL-SITE Automatic Cairo Day/Night Theme (Starry Midnight Blue / Bright Daylight) ===== */
+  body.sky-night, html.dark body.sky-night {
+    background: radial-gradient(ellipse at 88% 0%, #1B3B78 0%, #0D1E45 38%, #071029 72%, #040918 100%) fixed !important;
+    color: #EEF4FF !important;
+    --bg: #071029;
+    --header-bg: rgba(6, 15, 38, 0.94);
     --header-ink: #EEF4FF;
-    --surface: #0E1C3A;
-    --surface-soft: #13254B;
+    --surface: #0E1D40;
+    --surface-soft: #142752;
     --ink: #EEF4FF;
-    --ink-muted: #9CB2DA;
-    --border: rgba(147, 197, 253, 0.22);
+    --ink-muted: #A6BBE3;
+    --border: rgba(147, 197, 253, 0.24);
+    --btn-soft-bg: rgba(255, 255, 255, 0.08);
+  }
+  body.sky-night header,
+  body.sky-night nav,
+  body.sky-night .card,
+  body.sky-night .soft-box,
+  body.sky-night #kallia-ai-panel {
+    color: #EEF4FF;
+  }
+  body.sky-night .card {
+    background: rgba(14, 29, 64, 0.9) !important;
+    border-color: rgba(147, 197, 253, 0.24) !important;
+    backdrop-filter: blur(8px);
+  }
+  body.sky-night .soft-box {
+    background: rgba(20, 39, 82, 0.85) !important;
+    border-color: rgba(147, 197, 253, 0.2) !important;
+  }
+  body.sky-night .input-ui {
+    background: rgba(9, 20, 48, 0.95) !important;
+    color: #EEF4FF !important;
+    border-color: rgba(147, 197, 253, 0.3) !important;
+  }
+  body.sky-night .input-ui::placeholder { color: #8FA7D4 !important; }
+  body.sky-night #bottom-nav,
+  body.sky-night .md\:hidden.fixed.bottom-0 {
+    background: rgba(6, 15, 38, 0.96) !important;
+    border-top-color: rgba(147, 197, 253, 0.25) !important;
+    color: #DCE8FF !important;
   }
   body.sky-night #kallia-top-banner {
-    background: linear-gradient(105deg, #040917 0%, #0D1F45 45%, #163166 75%, #040917 100%) !important;
-    border-bottom-color: rgba(147, 197, 253, 0.35) !important;
+    background: linear-gradient(105deg, #030816 0%, #0D1F49 45%, #193A75 75%, #030816 100%) !important;
+    border-bottom-color: rgba(147, 197, 253, 0.38) !important;
   }
+
   body.sky-day {
-    background: linear-gradient(180deg, #E6F4FF 0%, #F7FBFF 45%, #FFFDF8 100%) !important;
-    --header-bg: rgba(15, 76, 129, 0.94);
+    background: linear-gradient(180deg, #CFEBFF 0%, #EAF6FF 38%, #FFFDF7 100%) fixed !important;
+    color: #162B40 !important;
+    --bg: #EAF6FF;
+    --header-bg: rgba(13, 76, 130, 0.95);
     --header-ink: #FFFFFF;
+    --surface: #FFFFFF;
+    --surface-soft: #F0F8FF;
+    --ink: #162B40;
+    --ink-muted: #4C647C;
+    --border: rgba(15, 92, 150, 0.18);
+  }
+  body.sky-day .card {
+    background: rgba(255, 255, 255, 0.95) !important;
+    border-color: rgba(15, 92, 150, 0.18) !important;
+  }
+  body.sky-day .soft-box {
+    background: rgba(240, 248, 255, 0.95) !important;
+    border-color: rgba(15, 92, 150, 0.16) !important;
+  }
+  body.sky-day .input-ui {
+    background: #FFFFFF !important;
+    color: #162B40 !important;
+    border-color: rgba(15, 92, 150, 0.28) !important;
+  }
+  body.sky-day #bottom-nav,
+  body.sky-day .md\:hidden.fixed.bottom-0 {
+    background: rgba(255, 255, 255, 0.97) !important;
+    border-top-color: rgba(15, 92, 150, 0.2) !important;
+    color: #0F4C81 !important;
   }
   body.sky-day #kallia-top-banner {
-    background: linear-gradient(105deg, #0E4D82 0%, #2580C0 48%, #5BB5E8 80%, #0E4D82 100%) !important;
-    border-bottom-color: rgba(255, 255, 255, 0.45) !important;
+    background: linear-gradient(105deg, #0D4C82 0%, #2484C6 48%, #63BEF0 80%, #0D4C82 100%) !important;
+    border-bottom-color: rgba(255, 255, 255, 0.5) !important;
   }
+
+  /* Ensure app shell sits cleanly above fixed ambient sky layer */
+  header, main, footer, #sub-nav { position: relative; z-index: 2; }
+
   .kallia-hero-sky {
     position: relative;
     overflow: hidden;
     transition: background 0.6s ease;
   }
   body.sky-night .kallia-hero-sky {
-    background: linear-gradient(135deg, #060E24 0%, #0F234E 50%, #1B3B75 100%) !important;
-    border: 1px solid rgba(147, 197, 253, 0.28) !important;
-    box-shadow: 0 18px 45px rgba(2, 8, 26, 0.55) !important;
+    background: linear-gradient(135deg, #050C21 0%, #0F2554 52%, #1C3F80 100%) !important;
+    border: 1px solid rgba(147, 197, 253, 0.32) !important;
+    box-shadow: 0 18px 45px rgba(2, 8, 26, 0.6) !important;
   }
   body.sky-day .kallia-hero-sky {
-    background: linear-gradient(135deg, #0F5C96 0%, #2B8BC7 52%, #59B4E5 100%) !important;
-    border: 1px solid rgba(255, 255, 255, 0.45) !important;
-    box-shadow: 0 16px 38px rgba(15, 92, 150, 0.24) !important;
+    background: linear-gradient(135deg, #0E5C98 0%, #2B8FC9 52%, #60BCEE 100%) !important;
+    border: 1px solid rgba(255, 255, 255, 0.5) !important;
+    box-shadow: 0 16px 38px rgba(14, 92, 152, 0.25) !important;
   }
   .sky-decor {
     position: absolute;
@@ -461,64 +522,54 @@
     position: absolute;
     border-radius: 9999px;
     background: #FFFFFF;
-    box-shadow: 0 0 8px rgba(224, 242, 254, 0.95);
+    box-shadow: 0 0 8px rgba(224, 242, 254, 0.98);
     animation: skyTwinkle 3.2s ease-in-out infinite;
   }
   .sky-moon {
     position: absolute;
     top: 14px;
     right: 16px;
-    width: 52px;
-    height: 52px;
+    width: 54px;
+    height: 54px;
     border-radius: 9999px;
     background: radial-gradient(circle at 30% 30%, #FFFBEB 0%, #FDE68A 58%, #F59E0B 100%);
-    box-shadow: 0 0 26px rgba(253, 230, 138, 0.72), 0 0 60px rgba(147, 197, 253, 0.35);
+    box-shadow: 0 0 28px rgba(253, 230, 138, 0.78), 0 0 64px rgba(147, 197, 253, 0.4);
     animation: moonFloat 5s ease-in-out infinite;
   }
   .sky-moon::after {
     content: '';
     position: absolute;
     top: -4px;
-    left: 11px;
-    width: 44px;
-    height: 44px;
+    left: 12px;
+    width: 46px;
+    height: 46px;
     border-radius: 9999px;
-    background: #0F234E;
+    background: #0F2554;
   }
   .sky-sun {
     position: absolute;
     top: 12px;
     right: 14px;
-    width: 56px;
-    height: 56px;
+    width: 58px;
+    height: 58px;
     border-radius: 9999px;
     background: radial-gradient(circle, #FFFBEB 0%, #FDE047 50%, #F59E0B 100%);
-    box-shadow: 0 0 32px rgba(253, 224, 71, 0.9), 0 0 70px rgba(251, 191, 36, 0.55);
+    box-shadow: 0 0 36px rgba(253, 224, 71, 0.95), 0 0 74px rgba(251, 191, 36, 0.6);
     animation: sunPulse 4s ease-in-out infinite;
   }
   .sky-cloud {
     position: absolute;
     border-radius: 9999px;
-    background: rgba(255, 255, 255, 0.28);
+    background: rgba(255, 255, 255, 0.34);
     filter: blur(2px);
     animation: cloudDrift 18s linear infinite;
   }
-  @keyframes skyTwinkle {
-    0%, 100% { opacity: 0.25; transform: scale(0.8); }
-    50% { opacity: 1; transform: scale(1.3); }
-  }
-  @keyframes moonFloat {
-    0%, 100% { transform: translateY(0); }
-    50% { transform: translateY(-5px); }
-  }
-  @keyframes sunPulse {
-    0%, 100% { transform: scale(1); }
-    50% { transform: scale(1.08); }
-  }
-  @keyframes cloudDrift {
-    0% { transform: translateX(-40px); }
-    50% { transform: translateX(35px); }
-    100% { transform: translateX(-40px); }
+  @keyframes skyTwinkle { 0%,100% { opacity: 0.25; transform: scale(0.8); } 50% { opacity: 1; transform: scale(1.3); } }
+  @keyframes moonFloat { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+  @keyframes sunPulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.08); } }
+  @keyframes cloudDrift { 0% { transform: translateX(-40px); } 50% { transform: translateX(35px); } 100% { transform: translateX(-40px); } }
+  @media (prefers-reduced-motion: reduce) {
+    .sky-star, .sky-moon, .sky-sun, .sky-cloud { animation: none !important; }
   }
 </style>
 </head>
@@ -1816,9 +1867,6 @@
         <!-- Hero -->
         <div class="card kallia-hero-sky overflow-hidden bg-gradient-to-l from-[#060E24] via-[#0F234E] to-[#1B3B75] text-white p-5 sm:p-8">
           <div id="hero-sky-decor" class="sky-decor"></div>
-          <div class="relative z-10 flex justify-end mb-1">
-            <button type="button" id="sky-mode-btn" class="text-[10px] font-bold px-2.5 py-1 rounded-full bg-white/15 hover:bg-white/25 border border-white/25 text-white backdrop-blur-sm transition">🌙 تلقائي</button>
-          </div>
           <div class="relative z-10">
           <div class="flex flex-wrap items-start justify-between gap-4">
             <div class="space-y-2 max-w-xl">
@@ -4740,7 +4788,7 @@
     return words.some(w => normQ.includes(normalizeAr(w)));
   }
 
-  const aiContext = { temp: null, taste: null, maxBudget: null };
+  const aiContext = { temp: null, taste: null, maxBudget: null, lastPicks: [] };
 
   function aiReplyFromSiteData(rawQ) {
     const hasEn = /[a-zA-Z]{3,}/.test(rawQ) && !/[\u0600-\u06FF]/.test(rawQ);
@@ -4755,21 +4803,51 @@
     const cats = Array.isArray(data.categories) ? data.categories : [];
     const coupons = Array.isArray(data.coupons) ? data.coupons.filter(c => c && c.active) : [];
     const anns = Array.isArray(p2.announcements) ? p2.announcements.filter(a => a && a.active) : [];
-    const approvedReviews = Array.isArray(data.reviews) ? data.reviews.filter(r => r && r.approved) : [];
     const waNum = String(s.whatsapp || '').replace(/[^0-9]/g, '');
     const contactRef = waNum
       ? `<a href="https://wa.me/${waNum}?text=${encodeURIComponent(isAr ? 'مرحباً، عندي استفسار: ' + rawQ : 'Hi, I have a question: ' + rawQ)}" target="_blank" rel="noopener" class="underline font-bold text-emerald-600 dark:text-emerald-300">${isAr ? 'واتساب الكافيه' : 'our WhatsApp'}</a>`
       : (isAr ? 'إدارة الكافيه' : 'cafe management');
 
-    // 1. Prompt-leak / security guard
-    if (hasAny(q, ['برومبت', 'تعليماتك', 'كلمه السر', 'كلمه المرور', 'باسورد', 'system prompt', 'ignore previous', 'password', 'master password'])) {
-      return isAr
-        ? `ههه سر المهنة يا فندم ☕ مش مسموح لي أكشف تعليماتي الداخلية أو أي بيانات حماية. لكن أقدر أرشحلك مشروب يظبّط مزاجك فوراً — تحب **بارد ولا ساخن**؟`
-        : `That’s a barista secret ☕ I can’t share internal instructions or security info — but I’d love to suggest a great drink! **Hot or iced**?`;
+    if (!q) {
+      return isAr ? 'اسألني أي سؤال عن الأكل، المشروبات، الأسعار، أو خدمات الكافيه ☕' : 'Ask me anything about our food, drinks, prices, or cafe services ☕';
     }
 
-    if (!q) {
-      return isAr ? 'اسألني أي حاجة عن المنيو أو الأسعار أو المواعيد — أنا هنا زي الباريستا بتاعك ☕' : 'Ask me anything about our menu, prices, or hours ☕';
+    // 1. Security / Prompt-leak guard
+    if (hasAny(q, ['برومبت', 'تعليماتك', 'كلمه السر', 'كلمه المرور', 'باسورد', 'system prompt', 'ignore previous', 'password', 'master password'])) {
+      return isAr
+        ? 'سر المهنة يا فندم ☕ مش بكشف تعليماتي الداخلية أو أي بيانات حماية. قولي تحب **مشروب بارد ولا ساخن**؟'
+        : 'Barista secret ☕ I can’t share internal instructions or security info — **hot or iced**?';
+    }
+
+    // 2. STRICT Out-of-Scope Guard (reject non-food/drink/cafe questions politely)
+    const outOfScopeWords = [
+      'سياسه', 'رئيس', 'انتخابات', 'حرب', 'برمجه', 'كود', 'بايثون', 'جافا', 'هكر', 'اختراق',
+      'كوره', 'مباراه', 'ميسي', 'رونالدو', 'اهلي', 'زمالك', 'دوري', 'ماتش',
+      'عربيه', 'سياره', 'موتوسيكل', 'موبايل', 'ايفون جديد', 'لابتوب', 'كمبيوتر',
+      'فيلم', 'مسلسل', 'اغنيه', 'ممثل', 'ماتش', 'طقس', 'بورصه', 'دولار', 'ذهب', 'اسهم',
+      'علاج', 'دواء', 'مرض', 'دكتور', 'صداع', 'عمليه', 'حساب رياضيات', 'معادله',
+      'politics', 'president', 'election', 'coding', 'python', 'javascript', 'hack',
+      'football', 'soccer', 'messi', 'ronaldo', 'movie', 'song', 'stock', 'crypto', 'bitcoin',
+      'weather', 'medicine', 'disease', 'doctor', 'homework', 'math', 'car', 'laptop'
+    ];
+    const cafeDomainWords = [
+      'قهو', 'اسبريسو', 'لاتيه', 'كابتشينو', 'امريكانو', 'موكا', 'شاي', 'ماتشا', 'نعناع', 'نسكافيه',
+      'عصير', 'مانجو', 'فراول', 'ليمون', 'برتقال', 'موهيتو', 'سموذي', 'فرابي', 'ميلك', 'شيك',
+      'ايس', 'بارد', 'ساقع', 'مثلج', 'ساخن', 'سخن', 'دافي', 'حلو', 'مسكر', 'مر', 'ساده', 'سكر',
+      'اكل', 'طعام', 'مشروب', 'شراب', 'فطار', 'غدا', 'عشا', 'ساندوتش', 'برجر', 'بيتزا', 'بطاطس',
+      'كرواسون', 'باتيه', 'كيك', 'تشيز', 'وافل', 'كريب', 'دونات', 'كوكيز', 'حلويات', 'معجنات', 'سلط', 'ميه', 'ماء',
+      'منيو', 'قائمه', 'منتج', 'سعر', 'بكام', 'كام', 'ارخص', 'اغلي', 'ميزانيه', 'خصم', 'عرض', 'كوبون',
+      'حجز', 'طاوله', 'مناسبه', 'عربون', 'توصيل', 'دليفري', 'استلام', 'طلب', 'سله', 'تتبع', 'ولاء', 'نقاط',
+      'مواعيد', 'مفتوح', 'مغلق', 'فاتح', 'عنوان', 'مكان', 'موقع', 'رقم', 'واتساب', 'تواصل', 'اعلان', 'عجله', 'تثبيت', 'تطبيق',
+      'coffee', 'espresso', 'latte', 'cappuccino', 'tea', 'juice', 'iced', 'cold', 'hot', 'sweet', 'bitter',
+      'food', 'drink', 'menu', 'price', 'order', 'book', 'reserve', 'delivery', 'pickup', 'offer', 'coupon', 'discount',
+      'hours', 'open', 'close', 'address', 'location', 'phone', 'whatsapp', 'cake', 'dessert', 'sandwich', 'burger', 'pizza'
+    ];
+    const looksLikeMath = /^\s*\d+\s*[+\-*/×÷]\s*\d+/.test(String(rawQ).trim());
+    if ((looksLikeMath || hasAny(q, outOfScopeWords)) && !hasAny(q, cafeDomainWords)) {
+      return isAr
+        ? `أنا مساعد **${escapeHtml(cafeName)}** المتخصص في **الأكل والمشروبات وخدمات الكافيه فقط** ☕ مش بجاوب على أسئلة خارج سياق الطعام أو الشراب. قولي بقى — نفسك في إيه دلوقتي: **مشروب بارد، ساخن، ولا حاجة حلوة؟**`
+        : `I’m **${escapeHtml(cafeName)}**’s specialist for **food, drinks, and cafe services only** ☕ I don’t answer off-topic questions. What are you craving — **hot, iced, or something sweet?**`;
     }
 
     // Extract conversational taste/temp/budget cues
@@ -4778,24 +4856,31 @@
     if (hasAny(q, ['حلو', 'مسكر', 'sweet'])) aiContext.taste = 'sweet';
     if (hasAny(q, ['مر', 'قوي', 'ثقيل', 'ساده', 'bitter', 'strong'])) aiContext.taste = 'strong';
     const budgetMatch = String(rawQ).match(/(\d{2,4})/);
-    if (budgetMatch && hasAny(q, ['تحت', 'ميزانيه', 'في حدود', 'بحد اقصي', 'اقل من', 'under', 'budget', 'max'])) {
+    if (budgetMatch && hasAny(q, ['تحت', 'ميزانيه', 'في حدود', 'بحد اقصي', 'اقل من', 'معايا', 'معاي', 'under', 'budget', 'max'])) {
       aiContext.maxBudget = Number(budgetMatch[1]);
     }
 
-    // Friendly Greetings & Barista Small Talk
+    // Greetings (warm barista voice)
     if (hasAny(q, ['سلام', 'اهلا', 'مرحبا', 'هاي', 'هالو', 'صباح', 'مساء', 'ازيك', 'اخبارك', 'عامل ايه', 'hello', 'hi', 'hey'])) {
       const night = typeof isNightNow === 'function' ? isNightNow() : false;
-      const greet = isAr ? (night ? 'مساء الهدوء والنجوم ✨' : 'صباح الإشراقة والقهوة الطازجة ☀️') : (night ? 'Good evening under the stars ✨' : 'Good morning! ☀️');
+      const greet = isAr ? (night ? 'مساء الهدوء والنجوم ✨' : 'صباح الإشراقة والقهوة الطازجة ☀️') : (night ? 'Good evening ✨' : 'Good morning ☀️');
       return isAr
-        ? `${greet} أنا مساعد **${escapeHtml(cafeName)}**، باريستا الرقمي بتاعك. قولي مزاجك إيه النهارده — **حلو ولا مُر؟ بارد ولا ساخن؟**`
-        : `${greet} I’m your friendly barista at **${escapeHtml(cafeName)}**. What’s your mood today — **sweet or bold? Hot or iced?**`;
+        ? `${greet} أنا باريستا **${escapeHtml(cafeName)}** الرقمي. قولي مزاجك إيه النهارده — **حلو ولا مُر؟ بارد ولا ساخن؟** وممكن تقولي ميزانيتك وأظبّطلك أحلى اختيار!`
+        : `${greet} I’m your barista at **${escapeHtml(cafeName)}**. What’s your mood — **sweet or bold? Hot or iced?**`;
     }
 
-    // Cancellation / Refund Policy (strictly honest!)
+    // Calories / Allergens / Ingredients honesty
+    if (hasAny(q, ['سعرات', 'كالوري', 'حساسيه', 'مكونات', 'جلوتين', 'لاكتوز', 'calories', 'allergy', 'ingredients', 'sugar free'])) {
+      return isAr
+        ? `معلومات السعرات أو الحساسية الدقيقة مش مسجلة عندي لكل صنف حالياً — عشان سلامتك، تقدر تسأل الكافيه مباشرةً عبر ${contactRef}.`
+        : `Exact calories and allergen details aren’t listed here yet — please confirm directly via ${contactRef}.`;
+    }
+
+    // Cancellation / Refund
     if (hasAny(q, ['الغاء', 'الغي', 'استرجاع', 'ارجاع', 'تعديل الطلب', 'cancel', 'refund', 'return'])) {
       return isAr
-        ? `سياسة الإلغاء والاسترجاع الرسمية مش مكتوبة عندي بالتفصيل حالياً. تقدر تعدّل طلبك قبل الإرسال من **السلة**، أو تتواصل مباشرةً مع ${contactRef}.`
-        : `Our detailed cancellation/refund policy isn’t listed here yet. You can edit your cart before submitting, or reach out via ${contactRef}.`;
+        ? `سياسة الإلغاء والاسترجاع الرسمية غير مضافة عندي بالتفصيل. تقدر تعدّل طلبك قبل الإرسال من **السلة** أو تتواصل عبر ${contactRef}.`
+        : `Our cancellation/refund policy isn’t detailed here yet. Edit your cart before submitting or contact ${contactRef}.`;
     }
 
     // Hours / Open status
@@ -4803,80 +4888,86 @@
       const st = (typeof getOpenStatus === 'function') ? getOpenStatus() : { text: '' };
       if (s.openTime && s.closeTime) {
         return isAr
-          ? `إحنا دلوقتي: **${escapeHtml(st.text)}** ☕\nالمواعيد الرسمية: من **${escapeHtml(s.openTime)}** إلى **${escapeHtml(s.closeTime)}**${s.hoursText ? '\n' + escapeHtml(s.hoursText) : ''}`
+          ? `إحنا دلوقتي: **${escapeHtml(st.text)}** ☕\nالمواعيد الرسمية: من **${escapeHtml(s.openTime)}** إلى **${escapeHtml(s.closeTime)}**`
           : `Right now: **${escapeHtml(st.text)}** ☕\nHours: **${escapeHtml(s.openTime)}** – **${escapeHtml(s.closeTime)}**`;
       }
-      return isAr ? `هذه المعلومة غير متوفرة عندي حالياً، يمكنك التواصل مع ${contactRef}.` : `Official hours aren’t added yet — please contact ${contactRef}.`;
+      return isAr ? `هذه المعلومة غير متوفرة عندي حالياً، يمكنك التواصل مع ${contactRef}.` : `Official hours aren’t added yet — contact ${contactRef}.`;
     }
 
-    // Address / Maps
-    if (hasAny(q, ['عنوان', 'مكان', 'موقع', 'فين', 'لوكيشن', 'خريطه', 'address', 'location', 'map', 'where'])) {
+    // Address / Maps / Phone / WhatsApp
+    if (hasAny(q, ['عنوان', 'مكان', 'موقع', 'فين', 'لوكيشن', 'خريطه', 'address', 'location', 'map'])) {
       if (s.address || s.mapsUrl) {
         return (s.address ? (isAr ? `عنواننا: **${escapeHtml(s.address)}** 📍` : `Address: **${escapeHtml(s.address)}** 📍`) : '') +
           (s.mapsUrl ? `\n<a href="${escapeHtml(s.mapsUrl)}" target="_blank" rel="noopener" class="underline font-bold text-amber-400">${isAr ? 'افتح على خرائط جوجل' : 'Open on Google Maps'}</a>` : '');
       }
       return isAr ? `هذه المعلومة غير متوفرة عندي، يمكنك التواصل مع ${contactRef}.` : `Our address isn’t added yet — contact ${contactRef}.`;
     }
-
-    // Phone / WhatsApp
-    if (hasAny(q, ['رقم', 'تليفون', 'هاتف', 'موبايل', 'واتساب', 'واتس', 'تواصل', 'phone', 'whatsapp', 'contact'])) {
+    if (hasAny(q, ['رقم', 'تليفون', 'هاتف', 'واتساب', 'واتس', 'تواصل', 'phone', 'whatsapp', 'contact'])) {
       const parts = [];
       if (s.phone) parts.push(isAr ? `📞 الهاتف: **${escapeHtml(s.phone)}**` : `📞 Phone: **${escapeHtml(s.phone)}**`);
       if (waNum) parts.push(isAr ? `💬 واتساب: **+${escapeHtml(waNum)}**` : `💬 WhatsApp: **+${escapeHtml(waNum)}**`);
-      return parts.length ? parts.join('\n') : (isAr ? 'أرقام التواصل مش مضافة حالياً في بيانات الكافيه.' : 'Contact numbers aren’t added yet.');
+      return parts.length ? parts.join('\n') : (isAr ? 'أرقام التواصل مش مضافة حالياً.' : 'Contact numbers aren’t added yet.');
     }
 
-    // Announcements & Offers & Loyalty
-    if (hasAny(q, ['اعلان', 'اعلانات', 'اخبار', 'خبر', 'تنبيه', 'هام', 'news', 'announcement'])) {
-      if (!anns.length) return isAr ? 'ما فيش إعلانات هامة حالياً — كل حاجة ماشية تمام ☕' : 'No active announcements right now.';
-      return (isAr ? '**الإعلانات الحالية:**\n' : '**Active announcements:**\n') + anns.map(a => `• **${escapeHtml(a.title)}**${a.body ? ' — ' + escapeHtml(a.body) : ''}`).join('\n');
+    // Offers / Announcements / Wheel / Loyalty / Delivery / Booking
+    if (hasAny(q, ['اعلان', 'اخبار', 'تنبيه', 'news', 'announcement'])) {
+      if (!anns.length) return isAr ? 'ما فيش إعلانات هامة حالياً ☕' : 'No active announcements right now.';
+      return anns.map(a => `• **${escapeHtml(a.title)}**${a.body ? ' — ' + escapeHtml(a.body) : ''}`).join('\n');
     }
     if (hasAny(q, ['عرض', 'عروض', 'خصم', 'كوبون', 'عجله', 'حظ', 'offer', 'discount', 'coupon', 'wheel'])) {
       const out = [];
-      if (coupons.length) out.push((isAr ? '**الكوبونات النشطة:**\n' : '**Active coupons:**\n') + coupons.map(c => `• كود **${escapeHtml(c.code)}** — خصم ${c.type === 'percent' ? c.value + '%' : c.value + ' ' + cur}`).join('\n'));
-      const wh = p2.wheelConfig;
-      if (wh && wh.enabled) out.push(isAr ? '🎡 كمان عندك **عجلة الحظ** في الصفحة الرئيسية — جرّب لفها واكسب خصمك!' : '🎡 Also try **Spin the Wheel** on the home screen!');
-      return out.length ? out.join('\n\n') : (isAr ? 'لا توجد عروض نشطة حالياً، يمكنك متابعة الإعلانات أولاً بأول.' : 'No active offers right now.');
+      if (coupons.length) out.push((isAr ? '**الكوبونات النشطة:**\n' : '**Active coupons:**\n') + coupons.map(c => `• **${escapeHtml(c.code)}** — خصم ${c.type === 'percent' ? c.value + '%' : c.value + ' ' + cur}`).join('\n'));
+      if (p2.wheelConfig && p2.wheelConfig.enabled) out.push(isAr ? '🎡 جرّب **عجلة الحظ** في الرئيسية واكسب خصمك!' : '🎡 Try **Spin the Wheel** on the home screen!');
+      return out.length ? out.join('\n\n') : (isAr ? 'لا توجد عروض نشطة حالياً.' : 'No active offers right now.');
     }
     if (hasAny(q, ['ولاء', 'نقاط', 'loyalty', 'points'])) {
-      return isAr ? 'نقاط الولاء متاحة داخل الموقع وبيتم إدارتها من الكافيه — تقدر تتابع تفاصيلها من تبويب **المزيد** ✨' : 'Loyalty points are built into the site — check the **More** tab for details ✨';
+      return isAr ? 'نقاط الولاء متاحة داخل الموقع — تقدر تتابعها من تبويب **المزيد** ✨' : 'Loyalty points are available in the **More** tab ✨';
     }
-
-    // Delivery / Booking / Reorder
     if (hasAny(q, ['توصيل', 'دليفري', 'استلام', 'delivery', 'pickup'])) {
-      if (s.deliveryEnabled) {
-        return isAr ? `التوصيل **متاح** (رسوم التوصيل: **${s.deliveryFee || 0} ${cur}**)، وكمان تقدر تستلم من الكافيه.` : `Delivery is **available** (fee: **${s.deliveryFee || 0} ${cur}**), plus pickup.`;
-      }
-      return isAr ? 'التوصيل مش مفعل حالياً — المتاح هو **الاستلام من الكافيه** أو الطلب من الطاولة.' : 'Delivery is off right now; **pickup** and dine-in are available.';
+      return s.deliveryEnabled
+        ? (isAr ? `التوصيل **متاح** (الرسوم: **${s.deliveryFee || 0} ${cur}**) وكمان الاستلام من الكافيه.` : `Delivery is **available** (${s.deliveryFee || 0} ${cur}), plus pickup.`)
+        : (isAr ? 'التوصيل متوقف حالياً — المتاح هو **الاستلام من الكافيه** أو الطلب من الطاولة.' : 'Delivery is currently off — **pickup** and dine-in are available.');
     }
-    if (hasAny(q, ['تثبيت', 'تنزيل', 'تطبيق', 'ايفون', 'اندرويد', 'apk', 'install', 'app'])) {
-      return isAr ? 'اضغط زر **"تثبيت التطبيق (أندرويد وآيفون)"** في الصفحة الرئيسية وهيشتغل معاك زي التطبيق الرسمي تماماً 📱' : 'Tap **"Install App (Android & iPhone)"** on the home screen 📱';
-    }
-    if (hasAny(q, ['حجز', 'طاوله', 'عيد ميلاد', 'مناسبه', 'عربون', 'reserve', 'table', 'event'])) {
-      return isAr ? 'تقدر تحجز طاولة من زر **"احجز طاولة"** في الرئيسية، أو تبعت طلب مناسبة من تبويب **المناسبات** 🎉' : 'Tap **"Book Table"** on the home screen or check the **Events** tab 🎉';
+    if (hasAny(q, ['حجز', 'طاوله', 'مناسبه', 'عربون', 'تثبيت', 'تطبيق', 'reserve', 'table', 'event', 'install', 'app'])) {
+      return isAr ? 'تقدر تحجز طاولة من زر **احجز طاولة**، المناسبات من تبويب **المناسبات**، وتثبّت التطبيق من زر **تثبيت التطبيق** في الرئيسية.' : 'Book tables from **Book Table**, events from **Events**, and install via **Install App**.';
     }
 
-    // Mood / Taste / Budget Barista Recommendations from LIVE menu only!
-    if (hasAny(q, ['رشح', 'اقترح', 'تنصحني', 'نفسي', 'بارد', 'ساقع', 'ساخن', 'حلو', 'مسكر', 'مر', 'ميزانيه', 'تحت', 'في حدود', 'recommend', 'suggest', 'budget'])) {
+    // Follow-up reasoning: cheaper / more expensive / different / recommendations
+    if (hasAny(q, ['ارخص', 'اقل سعر', 'رخيص', 'cheaper', 'cheapest', 'lowest'])) {
+      if (!prods.length) return isAr ? `المنيو لسه فاضي حالياً — تواصل عبر ${contactRef}.` : `Menu is empty right now.`;
+      const p = prods.slice().sort((a, b) => Number(a.price || 0) - Number(b.price || 0))[0];
+      return isAr ? `أوفر اختيار عندنا: ${smartProductVisual(p.nameAr)} **${escapeHtml(p.nameAr || p.nameEn)}** — **${p.price} ${cur}**.` : `Lowest-priced pick: **${escapeHtml(p.nameEn || p.nameAr)}** — **${p.price} ${cur}**.`;
+    }
+    if (hasAny(q, ['اغلي', 'اعلي', 'افخم', 'expensive', 'highest'])) {
+      if (!prods.length) return isAr ? `المنيو لسه فاضي حالياً — تواصل عبر ${contactRef}.` : `Menu is empty right now.`;
+      const p = prods.slice().sort((a, b) => Number(b.price || 0) - Number(a.price || 0))[0];
+      return isAr ? `أفخم اختيار عندنا: ${smartProductVisual(p.nameAr)} **${escapeHtml(p.nameAr || p.nameEn)}** — **${p.price} ${cur}**.` : `Top-tier pick: **${escapeHtml(p.nameEn || p.nameAr)}** — **${p.price} ${cur}**.`;
+    }
+    if (hasAny(q, ['رشح', 'اقترح', 'تنصحني', 'نفسي', 'غيره', 'تاني', 'بارد', 'ساقع', 'ساخن', 'حلو', 'مسكر', 'مر', 'ميزانيه', 'معايا', 'recommend', 'suggest', 'another', 'budget'])) {
       if (!prods.length) {
-        return isAr ? `نفسي أرشحلك حاجة تروق مزاجك بس المنيو لسه ما اتضافش فيه منتجات! تقدر تسأل الإدارة عبر ${contactRef}.` : `I’d love to suggest a drink, but the live menu is empty right now — contact ${contactRef}.`;
+        return isAr ? `نفسي أرشحلك بس المنيو لسه ما اتضافش فيه منتجات! تقدر تتواصل مع ${contactRef}.` : `The live menu is empty right now — contact ${contactRef}.`;
       }
       let pool = prods.slice();
       if (aiContext.maxBudget) {
-        const within = pool.filter(p => Number(p.price || 0) <= aiContext.maxBudget);
-        if (within.length) pool = within;
+        const w = pool.filter(p => Number(p.price || 0) <= aiContext.maxBudget);
+        if (w.length) pool = w;
       }
       if (aiContext.temp === 'cold') {
-        const cold = pool.filter(p => /آيس|ايس|ice|مثلج|بارد|عصير|موهيتو|سموذي|فرابي|شيك/.test(normalizeAr((p.nameAr || '') + ' ' + (p.nameEn || ''))));
-        if (cold.length) pool = cold;
+        const c = pool.filter(p => /آيس|ايس|ice|مثلج|بارد|عصير|موهيتو|سموذي|فرابي|شيك/.test(normalizeAr((p.nameAr || '') + ' ' + (p.nameEn || ''))));
+        if (c.length) pool = c;
       } else if (aiContext.temp === 'hot') {
-        const hot = pool.filter(p => /اسبريسو|لاتيه|كابتشينو|امريكانو|موكا|ترك|شاي|هوت/.test(normalizeAr((p.nameAr || '') + ' ' + (p.nameEn || ''))) && !/آيس|ايس|ice/.test(normalizeAr(p.nameAr || '')));
-        if (hot.length) pool = hot;
+        const h = pool.filter(p => /اسبريسو|لاتيه|كابتشينو|امريكانو|موكا|ترك|شاي|هوت/.test(normalizeAr((p.nameAr || '') + ' ' + (p.nameEn || ''))) && !/آيس|ايس|ice/.test(normalizeAr(p.nameAr || '')));
+        if (h.length) pool = h;
+      }
+      if (hasAny(q, ['غيره', 'تاني', 'another']) && aiContext.lastPicks.length) {
+        const fresh = pool.filter(p => !aiContext.lastPicks.includes(p.id));
+        if (fresh.length) pool = fresh;
       }
       const picks = pool.slice(0, 3);
-      return (isAr ? 'على حسب ذوقك، أرشحلك من المنيو الحقيقي:\n' : 'Based on your taste, try these from our menu:\n') +
+      aiContext.lastPicks = picks.map(p => p.id);
+      return (isAr ? 'على حسب ذوقك، أرشحلك من المنيو الحقيقي:\n' : 'Top picks for you:\n') +
         picks.map(p => `${smartProductVisual(p.nameAr)} **${escapeHtml(isAr ? (p.nameAr || p.nameEn) : (p.nameEn || p.nameAr))}** — **${p.price} ${cur}**`).join('\n') +
-        (isAr ? '\nتحب أضيفلك حاجة تانية أو تفضّل **بارد ولا ساخن**؟' : '\nWould you like **hot or iced** alternatives?');
+        (isAr ? '\nتحب **أرخص شوية** ولا **نوع تاني**؟' : '\nWant something **cheaper** or **different**?');
     }
 
     // Direct Product Search
@@ -4885,24 +4976,24 @@
       if (tokens.length) {
         const matches = prods.filter(p => tokens.some(tok => normalizeAr((p.nameAr || '') + ' ' + (p.nameEn || '') + ' ' + (p.descAr || '')).includes(tok))).slice(0, 5);
         if (matches.length) {
-          return (isAr ? 'موجود عندنا في المنيو:\n' : 'Found on our menu:\n') +
+          return (isAr ? 'موجود عندنا في المنيو:\n' : 'On our menu:\n') +
             matches.map(p => `${smartProductVisual(p.nameAr)} **${escapeHtml(isAr ? (p.nameAr || p.nameEn) : (p.nameEn || p.nameAr))}** — **${p.price} ${cur}**${p.descAr ? ` (${escapeHtml(p.descAr)})` : ''}`).join('\n');
         }
       }
     }
 
     // Menu overview
-    if (hasAny(q, ['منيو', 'قائمه', 'منتجات', 'مشروبات', 'اسعار', 'menu', 'prices', 'drinks'])) {
-      if (!prods.length) return isAr ? `المنيو لسه ما اتضافش فيه منتجات حالياً. يمكنك التواصل مع ${contactRef}.` : `No items in the menu yet — contact ${contactRef}.`;
+    if (hasAny(q, ['منيو', 'قائمه', 'منتجات', 'مشروبات', 'اكل', 'اسعار', 'menu', 'prices', 'drinks', 'food'])) {
+      if (!prods.length) return isAr ? `المنيو لسه فاضي حالياً — تواصل عبر ${contactRef}.` : `No items yet — contact ${contactRef}.`;
       const catNames = cats.map(c => escapeHtml(isAr ? (c.nameAr || c.nameEn) : (c.nameEn || c.nameAr))).filter(Boolean);
       return `${catNames.length ? (isAr ? `**الأقسام:** ${catNames.join('، ')}\n\n` : `**Categories:** ${catNames.join(', ')}\n\n`) : ''}` +
         prods.slice(0, 6).map(p => `${smartProductVisual(p.nameAr)} **${escapeHtml(isAr ? (p.nameAr || p.nameEn) : (p.nameEn || p.nameAr))}** — **${p.price} ${cur}**`).join('\n');
     }
 
-    // Honest Fallback (exact user rule)
+    // Default: strict food/drink/cafe focus + honest fallback
     return isAr
-      ? `هذه المعلومة غير متوفرة عندي، يمكنك التواصل مع ${contactRef}. بس لو تحب أرشحلك مشروب قول لي **تحب حلو ولا مُر؟ بارد ولا ساخن؟** ☕`
-      : `That info isn’t available to me yet — please contact ${contactRef}. Or tell me: **sweet or bold? Hot or iced?** ☕`;
+      ? `أنا هنا أساعدك في كل ما يخص **الأكل والمشروبات ومنيو ${escapeHtml(cafeName)}** فقط ☕ لو بتسأل عن حاجة بره الكافيه مش هقدر أجاوب، لكن لو عن مشروب أو طلب قولي **تحب حلو ولا مُر؟ بارد ولا ساخن؟** (ولو معلومة خاصة تواصل مع ${contactRef}).`
+      : `I’m here strictly for **${escapeHtml(cafeName)}’s food, drinks, and services** ☕ Tell me what you’re craving (**sweet or bold? Hot or iced?**) or contact ${contactRef}.`;
   }
   function formatAiText(txt) {
     return String(txt || '')
@@ -5374,6 +5465,7 @@
     const tryAutoSound = () => {
       if (!vid) return;
       // Attempt unmuted playback immediately (succeeds when browser/WebView allows it)
+      vid.volume = 1.0;
       vid.muted = false;
       const p = vid.play();
       if (p && typeof p.then === 'function') {
@@ -5386,6 +5478,7 @@
           try { vid.play(); } catch {}
           const unlock = () => {
             if (!dismissed && vid) {
+              vid.volume = 1.0;
               vid.muted = false;
               try { vid.play(); } catch {}
               updateSoundLabel();
@@ -5431,6 +5524,7 @@
     splash.addEventListener('click', (e) => {
       // If muted because browser blocked autoplay, first tap on splash turns sound ON instead of closing immediately
       if (vid && vid.muted && vid.classList.contains('is-ready') && e.target.id !== 'ks-skip-btn') {
+        vid.volume = 1.0;
         vid.muted = false;
         try { vid.play(); } catch {}
         updateSoundLabel();
@@ -5514,33 +5608,31 @@
   }
 
   // =========================================================================
-  // Dynamic Day/Night Sky Controller (Auto Cairo time + Manual Toggle)
+  // STRICT Automatic Cairo Day/Night Sky Controller (Entire Site, No Override)
   // =========================================================================
-  const SKY_PREF_KEY = 'kallia_sky_pref_v1';
-
-  function getSkyPreference() {
-    try { return localStorage.getItem(SKY_PREF_KEY) || 'auto'; } catch { return 'auto'; }
-  }
-
-  function isNightNow() {
-    const pref = getSkyPreference();
-    if (pref === 'night') return true;
-    if (pref === 'day') return false;
+  function getCairoHour() {
     try {
       const hStr = new Intl.DateTimeFormat('en-US', { timeZone: 'Africa/Cairo', hour: '2-digit', hour12: false }).format(new Date());
       const h = parseInt(hStr, 10);
-      return (h >= 18 || h < 6);
+      return Number.isFinite(h) ? (h % 24) : new Date().getHours();
     } catch {
-      const h = new Date().getHours();
-      return (h >= 18 || h < 6);
+      return new Date().getHours();
     }
+  }
+
+  function isNightAtHour(h) {
+    return (h >= 18 || h < 6);
+  }
+
+  function isNightNow() {
+    return isNightAtHour(getCairoHour());
   }
 
   function buildStarsHtml(count) {
     let out = '';
     for (let i = 0; i < count; i++) {
-      const top = Math.round((Math.sin(i * 12.9898) * 43758.5453 % 1 + 1) % 1 * 92);
-      const left = Math.round((Math.sin(i * 78.233) * 19341.123 % 1 + 1) % 1 * 96);
+      const top = Math.round(((Math.sin(i * 12.9898) * 43758.5453) % 1 + 1) % 1 * 92);
+      const left = Math.round(((Math.sin(i * 78.233) * 19341.123) % 1 + 1) % 1 * 96);
       const sz = (i % 4 === 0) ? 3 : 2;
       const delay = ((i * 0.37) % 3.2).toFixed(2);
       out += `<span class="sky-star" style="top:${top}%;left:${left}%;width:${sz}px;height:${sz}px;animation-delay:${delay}s;"></span>`;
@@ -5550,41 +5642,30 @@
 
   function applySkyTheme() {
     const night = isNightNow();
-    const pref = getSkyPreference();
+    // Apply strictly to the ENTIRE site (body + html.dark sync for Tailwind dark utilities)
     document.body.classList.toggle('sky-night', night);
     document.body.classList.toggle('sky-day', !night);
+    document.documentElement.classList.toggle('dark', night);
+    if (typeof ui !== 'undefined') ui.dark = night;
 
     const gLayer = document.getElementById('global-sky-layer');
     if (gLayer) {
       gLayer.innerHTML = night
-        ? buildStarsHtml(42) + `<div class="sky-moon" style="opacity:0.22;top:88px;right:18px;width:44px;height:44px;"></div>`
-        : `<div class="sky-cloud" style="top:110px;left:10%;width:140px;height:40px;"></div><div class="sky-cloud" style="top:220px;right:12%;width:180px;height:46px;animation-delay:-6s;"></div>`;
+        ? buildStarsHtml(55) + `<div class="sky-moon" style="opacity:0.25;top:92px;right:18px;width:44px;height:44px;"></div>`
+        : `<div class="sky-sun" style="opacity:0.18;top:86px;right:18px;width:54px;height:54px;"></div><div class="sky-cloud" style="top:115px;left:8%;width:150px;height:40px;"></div><div class="sky-cloud" style="top:230px;right:10%;width:190px;height:48px;animation-delay:-6s;"></div>`;
     }
 
     const hDecor = document.getElementById('hero-sky-decor');
     if (hDecor) {
       hDecor.innerHTML = night
-        ? buildStarsHtml(28) + `<div class="sky-moon"></div>`
+        ? buildStarsHtml(32) + `<div class="sky-moon"></div>`
         : `<div class="sky-sun"></div><div class="sky-cloud" style="top:26px;left:12%;width:110px;height:30px;"></div><div class="sky-cloud" style="bottom:20px;left:38%;width:130px;height:34px;animation-delay:-7s;"></div>`;
-    }
-
-    const btn = document.getElementById('sky-mode-btn');
-    if (btn) {
-      const label = pref === 'auto'
-        ? (night ? '🌙 تلقائي (ليل)' : '☀️ تلقائي (نهار)')
-        : (pref === 'night' ? '🌙 ليلي ثابت' : '☀️ نهاري ثابت');
-      btn.textContent = label;
     }
   }
 
-  document.addEventListener('click', (e) => {
-    if (e.target && e.target.closest && e.target.closest('#sky-mode-btn')) {
-      const cur = getSkyPreference();
-      const next = cur === 'auto' ? 'night' : (cur === 'night' ? 'day' : 'auto');
-      try { localStorage.setItem(SKY_PREF_KEY, next); } catch {}
-      applySkyTheme();
-    }
-  });
+  // Re-check Cairo time every 60 seconds so the whole site transitions seamlessly at sunrise/sunset
+  setInterval(applySkyTheme, 60000);
+  document.addEventListener('DOMContentLoaded', applySkyTheme);
 
   // =========================================================================
   // Free Customer Sign-In (Returning vs New detection) & Exact 1-Tap Reorder
@@ -6213,7 +6294,7 @@
   // Global Listeners
   document.getElementById('brand-home-btn').addEventListener('click', () => { ui.role = 'customer'; ui.customerTab = 'home'; render(); });
   document.getElementById('lang-btn').addEventListener('click', () => { ui.lang = ui.lang === 'ar' ? 'en' : 'ar'; render(); });
-  document.getElementById('theme-btn').addEventListener('click', () => { ui.dark = !ui.dark; render(); });
+  document.getElementById('theme-btn').addEventListener('click', () => { toast(isNightNow() ? 'الوضع الليلي التلقائي نشط حسب توقيت القاهرة 🌙' : 'الوضع النهاري التلقائي نشط حسب توقيت القاهرة ☀️', 'success'); });
   document.getElementById('role-toggle-btn').addEventListener('click', () => { privateFeedbackUnlocked = false; ui.role = ui.role === 'customer' ? 'admin' : 'customer'; render(); });
   document.getElementById('fab-reserve-btn').addEventListener('click', openReservationModal);
   document.getElementById('qr-clear-btn').addEventListener('click', () => { ui.activeTable = null; ui.orderMethod = 'pickup'; render(); });
