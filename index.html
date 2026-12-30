@@ -5069,7 +5069,7 @@
   });
 
   // =========================================================================
-  // Interactive Video + Animated Fallback Splash Screen Controller
+  // Interactive Video + Auto-Sound (with browser policy fallback) Controller
   // =========================================================================
   (function initKalliaSplash() {
     const splash = document.getElementById('kallia-splash');
@@ -5078,7 +5078,6 @@
     const soundBtn = document.getElementById('ks-sound-btn');
     const cupFallback = document.getElementById('ks-cup-fallback');
     let dismissed = false;
-    let durationMs = 3000;
     let autoTimer = null;
 
     const closeSplash = () => {
@@ -5093,14 +5092,47 @@
       if (autoTimer) clearTimeout(autoTimer);
       autoTimer = setTimeout(closeSplash, ms);
     };
-    startAutoTimer(durationMs);
+    startAutoTimer(3000);
+
+    const updateSoundLabel = () => {
+      if (!soundBtn || !vid) return;
+      soundBtn.textContent = vid.muted ? '🔇 اضغط لتفعيل الصوت' : '🔊 كتم الصوت';
+    };
+
+    const tryAutoSound = () => {
+      if (!vid) return;
+      // Attempt unmuted playback immediately (succeeds when browser/WebView allows it)
+      vid.muted = false;
+      const p = vid.play();
+      if (p && typeof p.then === 'function') {
+        p.then(() => {
+          updateSoundLabel();
+        }).catch(() => {
+          // Browser blocked unmuted autoplay: keep video playing muted and unlock sound on first tap anywhere
+          vid.muted = true;
+          updateSoundLabel();
+          try { vid.play(); } catch {}
+          const unlock = () => {
+            if (!dismissed && vid) {
+              vid.muted = false;
+              try { vid.play(); } catch {}
+              updateSoundLabel();
+            }
+          };
+          document.addEventListener('pointerdown', unlock, { once: true, capture: true });
+          document.addEventListener('touchstart', unlock, { once: true, capture: true });
+        });
+      }
+    };
 
     if (vid) {
+      let readyDone = false;
       const onReady = () => {
+        if (readyDone) return;
+        readyDone = true;
         vid.classList.add('is-ready');
         if (cupFallback) cupFallback.style.display = 'none';
         if (soundBtn) soundBtn.classList.add('is-visible');
-        // Allow up to 6.5s when real video plays so user enjoys the cinematic shot
         startAutoTimer(6500);
         const bar = splash.querySelector('.ks-bar');
         if (bar) {
@@ -5108,28 +5140,33 @@
           void bar.offsetWidth;
           bar.style.animation = 'ksProgress 6.2s linear forwards';
         }
+        tryAutoSound();
       };
       vid.addEventListener('canplay', onReady, { once: true });
       vid.addEventListener('playing', onReady, { once: true });
-      vid.addEventListener('error', () => {
-        vid.style.display = 'none';
-      });
+      vid.addEventListener('error', () => { vid.style.display = 'none'; });
     }
 
     if (soundBtn && vid) {
       soundBtn.addEventListener('click', (e) => {
         e.stopPropagation();
         vid.muted = !vid.muted;
-        if (!vid.muted) {
-          try { vid.play(); } catch {}
-          soundBtn.textContent = '🔊 كتم الصوت';
-        } else {
-          soundBtn.textContent = '🔇 تشغيل الصوت';
-        }
+        if (!vid.muted) { try { vid.play(); } catch {} }
+        updateSoundLabel();
       });
     }
 
-    splash.addEventListener('click', () => { clearTimeout(autoTimer); closeSplash(); });
+    splash.addEventListener('click', (e) => {
+      // If muted because browser blocked autoplay, first tap on splash turns sound ON instead of closing immediately
+      if (vid && vid.muted && vid.classList.contains('is-ready') && e.target.id !== 'ks-skip-btn') {
+        vid.muted = false;
+        try { vid.play(); } catch {}
+        updateSoundLabel();
+        return;
+      }
+      clearTimeout(autoTimer);
+      closeSplash();
+    });
     const skipBtn = document.getElementById('ks-skip-btn');
     if (skipBtn) skipBtn.addEventListener('click', (e) => { e.stopPropagation(); clearTimeout(autoTimer); closeSplash(); });
   })();
