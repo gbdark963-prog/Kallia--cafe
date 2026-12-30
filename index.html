@@ -1218,6 +1218,7 @@
         { id: 'orders', label: 'الطلبات', icon: 'clipboard-list' },
         { id: 'reservations', label: 'الحجوزات', icon: 'calendar' },
         { id: 'events', label: 'المناسبات والعربون', icon: 'sparkles' },
+        { id: 'announcements', label: 'الإعلانات الهامة', icon: 'megaphone' },
         { id: 'gallery', label: 'المعرض', icon: 'image' },
         { id: 'products', label: 'المنتجات', icon: 'coffee' },
         { id: 'categories', label: 'الأقسام', icon: 'folder' },
@@ -1279,8 +1280,44 @@
     const activeCoupons = state.features.coupons ? db().coupons.filter(c => c.active) : [];
     const approvedReviews = db().reviews.filter(r => r.approved);
 
+    const activeAnnouncements = (ensurePhase2Data(db()).announcements || [])
+      .filter(a => a && a.active)
+      .slice()
+      .sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0) || String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
+    const annStyleMap = {
+      amber: 'bg-amber-500/15 border-amber-500/50 text-amber-900 dark:text-amber-100',
+      emerald: 'bg-emerald-500/15 border-emerald-500/50 text-emerald-900 dark:text-emerald-100',
+      rose: 'bg-rose-500/15 border-rose-500/50 text-rose-900 dark:text-rose-100'
+    };
+    const annIconMap = { amber: 'megaphone', emerald: 'sparkles', rose: 'alert-triangle' };
+    const annIconColor = { amber: 'text-amber-600 dark:text-amber-300', emerald: 'text-emerald-600 dark:text-emerald-300', rose: 'text-rose-600 dark:text-rose-300' };
+    const annHtml = activeAnnouncements.length ? `
+      <div class="space-y-2.5">
+        ${activeAnnouncements.map(a => {
+          const st = annStyleMap[a.style] || annStyleMap.amber;
+          const ic = annIconMap[a.style] || 'megaphone';
+          const icClr = annIconColor[a.style] || annIconColor.amber;
+          return `
+            <div class="rounded-2xl border p-3.5 sm:p-4 flex items-start gap-3 shadow-sm ${st}">
+              <div class="w-9 h-9 rounded-xl bg-white/60 dark:bg-black/20 flex items-center justify-center shrink-0">
+                <i data-lucide="${ic}" class="w-4.5 h-4.5 ${icClr}"></i>
+              </div>
+              <div class="min-w-0 flex-1 space-y-0.5">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="font-extrabold text-sm">${escapeHtml(a.title || '')}</span>
+                  ${a.pinned ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-black/10 dark:bg-white/15">${ui.lang === 'ar' ? 'مثبّت' : 'Pinned'}</span>` : ''}
+                </div>
+                ${a.body ? `<p class="text-xs sm:text-sm opacity-90 leading-relaxed whitespace-pre-line">${escapeHtml(a.body)}</p>` : ''}
+              </div>
+            </div>
+          `;
+        }).join('')}
+      </div>
+    ` : '';
+
     container.innerHTML = `
       <div class="space-y-5">
+        ${annHtml}
         <!-- Hero -->
         <div class="card overflow-hidden bg-gradient-to-l from-[#231C18] via-[#3A271C] to-[#5C3A21] text-white p-5 sm:p-8">
           <div class="flex flex-wrap items-start justify-between gap-4">
@@ -3119,6 +3156,7 @@
       };
     }
     if (typeof envObj.lastBackupAt !== 'string') envObj.lastBackupAt = '';
+    if (!Array.isArray(envObj.announcements)) envObj.announcements = [];
     return envObj;
   }
 
@@ -3606,6 +3644,7 @@
       else if (ui.adminTab === 'analytics') renderAdminAnalytics(box);
       else if (ui.adminTab === 'security') renderAdminSecurity(box);
       else if (ui.adminTab === 'events') renderAdminEvents(box);
+      else if (ui.adminTab === 'announcements') renderAdminAnnouncements(box);
       else if (ui.adminTab === 'gallery') renderAdminGallery(box);
       else if (ui.adminTab === 'help') renderAdminHelpAndBackup(box);
       else if (ui.adminTab === 'settings') renderAdminSettings(box);
@@ -3613,6 +3652,177 @@
     if (window.lucide) window.lucide.createIcons();
   }
 
+
+  // =========================================================================
+  // Admin Announcements (Live cafe banners synced via Supabase automatically)
+  // =========================================================================
+  let editingAnnouncementId = null;
+
+  function renderAdminAnnouncements(box) {
+    const d = ensurePhase2Data(db());
+    const list = (d.announcements || [])
+      .slice()
+      .sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0) || String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
+    const editing = editingAnnouncementId ? list.find(x => x.id === editingAnnouncementId) : null;
+    const styleLabels = {
+      amber: { label: 'تنبيه مهم (ذهبي)', cls: 'bg-amber-500/15 border-amber-500/40 text-amber-800 dark:text-amber-200' },
+      emerald: { label: 'عرض جديد (أخضر)', cls: 'bg-emerald-500/15 border-emerald-500/40 text-emerald-800 dark:text-emerald-200' },
+      rose: { label: 'خبر عاجل (أحمر)', cls: 'bg-rose-500/15 border-rose-500/40 text-rose-800 dark:text-rose-200' }
+    };
+
+    box.innerHTML = `
+      <div class="space-y-5">
+        <div class="card p-4 sm:p-5 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-lg font-extrabold flex items-center gap-2">
+                <i data-lucide="megaphone" class="w-5 h-5 text-amber-500"></i>
+                الإعلانات الهامة للكافيه
+              </h2>
+              <p class="text-xs text-[var(--ink-muted)] mt-0.5">أي إعلان بتنشروه هنا بيظهر فوراً أعلى الصفحة الرئيسية لكل العملاء ويتحفظ تلقائياً في السحابة بدون الدخول لـ Supabase.</p>
+            </div>
+            <span class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30">
+              ${list.filter(x => x.active).length} نشط الآن
+            </span>
+          </div>
+
+          <form id="ann-form" class="space-y-3 bg-[var(--surface-soft)] border border-[var(--border)] rounded-2xl p-4">
+            <div class="text-sm font-extrabold">${editing ? 'تعديل الإعلان' : 'نشر إعلان جديد'}</div>
+            <div class="space-y-1">
+              <label class="text-xs font-bold">عنوان الإعلان *</label>
+              <input id="ann-title" type="text" required maxlength="120" value="${editing ? escapeHtml(editing.title || '') : ''}" placeholder="مثال: خصم 20% اليوم على كل المشروبات الباردة" class="w-full px-3 py-2.5 rounded-xl bg-[var(--surface)] border border-[var(--border)] text-sm">
+            </div>
+            <div class="space-y-1">
+              <label class="text-xs font-bold">تفاصيل إضافية (اختياري)</label>
+              <textarea id="ann-body" rows="2" maxlength="400" placeholder="مثال: العرض ساري من الساعة 2 ظهراً حتى 10 مساءً داخل الكافيه..." class="w-full px-3 py-2.5 rounded-xl bg-[var(--surface)] border border-[var(--border)] text-sm">${editing ? escapeHtml(editing.body || '') : ''}</textarea>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 items-center">
+              <div class="space-y-1">
+                <label class="text-xs font-bold">نوع الإعلان / اللون</label>
+                <select id="ann-style" class="w-full px-3 py-2.5 rounded-xl bg-[var(--surface)] border border-[var(--border)] text-sm font-bold">
+                  <option value="amber" ${(!editing || editing.style === 'amber') ? 'selected' : ''}>تنبيه مهم (ذهبي)</option>
+                  <option value="emerald" ${(editing && editing.style === 'emerald') ? 'selected' : ''}>عرض جديد (أخضر)</option>
+                  <option value="rose" ${(editing && editing.style === 'rose') ? 'selected' : ''}>خبر عاجل (أحمر)</option>
+                </select>
+              </div>
+              <label class="flex items-center gap-2 text-xs font-bold cursor-pointer pt-3">
+                <input id="ann-pinned" type="checkbox" class="w-4 h-4 accent-amber-500" ${(editing && editing.pinned) ? 'checked' : ''}>
+                تثبيت الإعلان في الأعلى
+              </label>
+              <label class="flex items-center gap-2 text-xs font-bold cursor-pointer pt-3">
+                <input id="ann-active" type="checkbox" class="w-4 h-4 accent-emerald-500" ${(!editing || editing.active) ? 'checked' : ''}>
+                ظاهر للعملاء الآن
+              </label>
+            </div>
+            <div class="flex flex-wrap gap-2 pt-1">
+              <button type="submit" class="bg-amber-500 hover:bg-amber-600 text-[#1F1A17] px-5 py-2.5 rounded-xl font-extrabold text-sm">
+                ${editing ? 'حفظ التعديل' : 'نشر الإعلان'}
+              </button>
+              ${editing ? `<button type="button" id="ann-cancel-edit" class="px-4 py-2.5 rounded-xl border border-[var(--border)] text-sm font-bold">إلغاء</button>` : ''}
+            </div>
+          </form>
+
+          <div class="space-y-3">
+            <div class="text-sm font-extrabold">الإعلانات المحفوظة (${list.length})</div>
+            ${list.length ? list.map(a => {
+              const st = styleLabels[a.style] || styleLabels.amber;
+              return `
+                <div class="rounded-2xl border p-4 space-y-2.5 ${a.active ? st.cls : 'bg-[var(--surface-soft)] border-[var(--border)] opacity-75'}">
+                  <div class="flex flex-wrap items-start justify-between gap-2">
+                    <div class="min-w-0 flex-1 space-y-0.5">
+                      <div class="flex flex-wrap items-center gap-1.5">
+                        <span class="font-extrabold text-sm">${escapeHtml(a.title || '')}</span>
+                        <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-black/10 dark:bg-white/15">${a.active ? 'ظاهر' : 'مخفي'}</span>
+                        ${a.pinned ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/25">مثبّت</span>` : ''}
+                      </div>
+                      ${a.body ? `<p class="text-xs opacity-90 whitespace-pre-line">${escapeHtml(a.body)}</p>` : ''}
+                      <div class="text-[10px] opacity-70 pt-0.5">${st.label}</div>
+                    </div>
+                  </div>
+                  <div class="flex flex-wrap gap-2 pt-1">
+                    <button type="button" data-ann-toggle="${escapeHtml(a.id)}" class="px-3 py-1.5 rounded-lg text-xs font-bold border border-[var(--border)] bg-[var(--surface)]">
+                      ${a.active ? 'إخفاء' : 'إظهار'}
+                    </button>
+                    <button type="button" data-ann-edit="${escapeHtml(a.id)}" class="px-3 py-1.5 rounded-lg text-xs font-bold border border-[var(--border)] bg-[var(--surface)]">
+                      تعديل
+                    </button>
+                    <button type="button" data-ann-delete="${escapeHtml(a.id)}" class="px-3 py-1.5 rounded-lg text-xs font-bold border border-rose-500/40 text-rose-600 dark:text-rose-400 bg-[var(--surface)]">
+                      حذف
+                    </button>
+                  </div>
+                </div>
+              `;
+            }).join('') : `<div class="rounded-xl border border-dashed border-[var(--border)] p-6 text-center text-xs text-[var(--ink-muted)]">لا توجد إعلانات حالياً. أضف أول إعلان من النموذج بالأعلى وسيظهر فوراً في الصفحة الرئيسية للعملاء.</div>`}
+          </div>
+        </div>
+      </div>
+    `;
+
+    const form = document.getElementById('ann-form');
+    if (form) {
+      form.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const title = (document.getElementById('ann-title').value || '').trim();
+        const body = (document.getElementById('ann-body').value || '').trim();
+        const style = document.getElementById('ann-style').value || 'amber';
+        const pinned = !!document.getElementById('ann-pinned').checked;
+        const active = !!document.getElementById('ann-active').checked;
+        if (!title) { if (typeof toast === 'function') toast('اكتب عنوان الإعلان أولاً', 'error'); return; }
+        const data = ensurePhase2Data(db());
+        if (editingAnnouncementId) {
+          const idx = data.announcements.findIndex(x => x.id === editingAnnouncementId);
+          if (idx >= 0) {
+            data.announcements[idx] = { ...data.announcements[idx], title, body, style, pinned, active, updatedAt: new Date().toISOString() };
+          }
+          editingAnnouncementId = null;
+          if (typeof toast === 'function') toast('تم تحديث الإعلان وحفظه', 'success');
+        } else {
+          data.announcements.unshift({
+            id: 'ann-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+            title, body, style, pinned, active,
+            createdAt: new Date().toISOString()
+          });
+          if (typeof toast === 'function') toast('تم نشر الإعلان للعملاء!', 'success');
+        }
+        saveState();
+        render();
+      });
+    }
+    const cancelBtn = document.getElementById('ann-cancel-edit');
+    if (cancelBtn) cancelBtn.addEventListener('click', () => { editingAnnouncementId = null; render(); });
+
+    box.querySelectorAll('[data-ann-toggle]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const id = btn.getAttribute('data-ann-toggle');
+        const data = ensurePhase2Data(db());
+        const item = data.announcements.find(x => x.id === id);
+        if (!item) return;
+        item.active = !item.active;
+        saveState();
+        if (typeof toast === 'function') toast(item.active ? 'تم إظهار الإعلان' : 'تم إخفاء الإعلان', 'success');
+        render();
+      });
+    });
+
+    box.querySelectorAll('[data-ann-edit]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        editingAnnouncementId = btn.getAttribute('data-ann-edit');
+        render();
+      });
+    });
+
+    box.querySelectorAll('[data-ann-delete]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const id = btn.getAttribute('data-ann-delete');
+        const data = ensurePhase2Data(db());
+        data.announcements = data.announcements.filter(x => x.id !== id);
+        if (editingAnnouncementId === id) editingAnnouncementId = null;
+        saveState();
+        if (typeof toast === 'function') toast('تم حذف الإعلان', 'success');
+        render();
+      });
+    });
+  }
 
   // =========================================================================
   // Install App Button (Android 1-tap PWA + iPhone/iPad Safari guide)
