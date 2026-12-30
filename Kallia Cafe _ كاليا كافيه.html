@@ -4,6 +4,28 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Kallia Cafe | كاليا كافيه</title>
+  <meta name="description" content="الموقع والتطبيق الرسمي لمقهى كاليا كافيه (Kallia Cafe) — استعرض المنيو، اطلب عبر واتساب، واحجز طاولتك بسهولة.">
+  <meta name="theme-color" content="#1F1A17">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Kallia Cafe">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Kallia Cafe | كاليا كافيه">
+  <meta property="og:description" content="اطلب مشروباتك وحلوياتك المفضلة واحجز طاولتك بسهولة من كاليا كافيه.">
+  <meta property="og:url" content="https://gbdark963-prog.github.io/Kallia--cafe/">
+  <meta property="og:image" content="https://gbdark963-prog.github.io/Kallia--cafe/icon-512.png">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" type="image/png" href="./icon-192.png">
+  <link rel="apple-touch-icon" href="./icon-192.png">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "CafeOrCoffeeShop",
+    "name": "Kallia Cafe | كاليا كافيه",
+    "url": "https://gbdark963-prog.github.io/Kallia--cafe/",
+    "image": "https://gbdark963-prog.github.io/Kallia--cafe/icon-512.png",
+    "priceRange": "EGP"
+  }
+  </script>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
@@ -83,6 +105,19 @@
       body { background: #fff !important; color: #000 !important; }
       .card { box-shadow: none !important; border: 1px solid #ddd !important; break-inside: avoid; }
     }
+  
+    /* Phase 1: Accessibility & prefers-reduced-motion */
+    button, a[role="button"], select, input[type="submit"], .btn-primary, .btn-soft {
+      min-height: 44px;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
   </style>
 </head>
 <body class="min-h-screen flex flex-col pb-20 md:pb-6">
@@ -108,6 +143,11 @@
       <div class="flex items-center gap-1.5 sm:gap-2">
         <span id="cloud-badge" class="text-[10px] px-2 py-0.5 rounded-full font-bold border bg-white/10 text-amber-200 border-white/20" title="حالة المزامنة السحابية">جاري الاتصال...</span>
         <span id="env-badge" class="hidden sm:inline-flex text-[10px] px-2 py-0.5 rounded-full font-bold border"></span>
+
+        <!-- Install App Button (Android & iOS) -->
+        <button id="install-app-btn" type="button" class="px-2.5 py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/40 text-amber-200 text-[11px] font-bold whitespace-nowrap flex items-center gap-1" title="تثبيت التطبيق">
+          <i data-lucide="download" class="w-3.5 h-3.5"></i><span id="install-app-label">تثبيت</span>
+        </button>
 
         <!-- Lang Switch -->
         <button id="lang-btn" type="button" class="px-2 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-[11px] font-bold">EN</button>
@@ -185,11 +225,68 @@
   'use strict';
 
   const STORAGE_KEY = 'kallia_cafe_unified_v2';
+
+  // Phase 1 Helpers: Digit normalization, Egyptian phone validation, Africa/Cairo time, PWA SW
+  function normalizeDigits(str) {
+    if (str == null) return '';
+    return String(str)
+      .replace(/[\u0660-\u0669]/g, (d) => String(d.charCodeAt(0) - 0x0660))
+      .replace(/[\u06F0-\u06F9]/g, (d) => String(d.charCodeAt(0) - 0x06F0));
+  }
+
+  function normalizeEgyptPhone(raw) {
+    const digits = normalizeDigits(raw).replace(/[^\d+]/g, '');
+    let cleaned = digits.replace(/\+/g, '');
+    if (cleaned.startsWith('0020')) cleaned = cleaned.slice(2);
+    if (cleaned.startsWith('201') && cleaned.length === 12) return { ok: true, value: '+' + cleaned };
+    if (cleaned.startsWith('01') && cleaned.length === 11) return { ok: true, value: '+2' + cleaned };
+    if (cleaned.startsWith('1') && cleaned.length === 10) return { ok: true, value: '+20' + cleaned };
+    return { ok: false, value: digits };
+  }
+
+  function formatCairoTime(dateInput, locale) {
+    try {
+      const d = dateInput ? new Date(dateInput) : new Date();
+      return new Intl.DateTimeFormat(locale || (typeof ui !== 'undefined' && ui.lang === 'en' ? 'en-EG' : 'ar-EG'), {
+        timeZone: 'Africa/Cairo',
+        year: 'numeric', month: '2-digit', day: '2-digit',
+        hour: '2-digit', minute: '2-digit', hour12: true
+      }).format(d);
+    } catch {
+      return String(dateInput || '');
+    }
+  }
+
+  // Expose Phase 1 helpers safely on window for validation & future phases
+  window.KalliaUtils = { normalizeDigits, normalizeEgyptPhone, formatCairoTime };
+
+  // Safe PWA Service Worker registration (relative path for GitHub Pages /Kallia--cafe/)
+  if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./sw.js').then((reg) => {
+        reg.addEventListener('updatefound', () => {
+          const nw = reg.installing;
+          if (!nw) return;
+          nw.addEventListener('statechange', () => {
+            if (nw.state === 'installed' && navigator.serviceWorker.controller) {
+              try {
+                if (typeof showToast === 'function') {
+                  showToast('يتوفر تحديث جديد للتطبيق — أعد فتح الصفحة لتطبيقه.', 'info');
+                }
+              } catch {}
+            }
+          });
+        });
+      }).catch(() => {});
+    });
+  }
+
   // Cloud Sync (Supabase REST API)
   const SUPABASE_URL = 'https://ifjuyglzhkyghhapkctw.supabase.co';
   const SUPABASE_KEY = 'sb_publishable_0im2722I2muoj5k137idxA_xkLNuiiV';
   let cloudStatus = 'connecting'; // 'connected' | 'local' | 'connecting'
   let cloudLastUpdated = '';
+  let cloudLastError = '';
   let cloudSaveTimer = null;
   let cloudPollTimer = null;
   // Section 26: Zero hardcoded default passwords — owner creates secrets on first-time setup
@@ -643,6 +740,7 @@
     } else if (cloudStatus === 'local') {
       el.textContent = ui.lang === 'ar' ? 'محلي' : 'Local';
       el.className = 'text-[10px] px-2 py-0.5 rounded-full font-bold border bg-amber-500/20 text-amber-200 border-amber-400/40';
+      if (cloudLastError) el.title = cloudLastError;
     } else {
       el.textContent = ui.lang === 'ar' ? 'اتصال...' : 'Sync...';
       el.className = 'text-[10px] px-2 py-0.5 rounded-full font-bold border bg-white/10 text-amber-200 border-white/20';
@@ -680,7 +778,6 @@
         headers: {
           'Content-Type': 'application/json',
           'apikey': SUPABASE_KEY,
-          'Authorization': `Bearer ${SUPABASE_KEY}`,
           'Prefer': 'resolution=merge-duplicates,return=minimal'
         },
         body: JSON.stringify({ id: 'main', data: getSharedCloudPayload(), updated_at: nowIso })
@@ -688,11 +785,14 @@
       if (res.ok) {
         cloudStatus = 'connected';
         cloudLastUpdated = nowIso;
+        cloudLastError = '';
       } else {
         cloudStatus = 'local';
+        cloudLastError = 'HTTP ' + res.status;
       }
-    } catch {
+    } catch (e) {
       cloudStatus = 'local';
+      cloudLastError = e && e.message ? e.message : 'Network error';
     }
     updateCloudBadge();
   }
@@ -702,12 +802,12 @@
     try {
       const res = await fetch(`${SUPABASE_URL}/rest/v1/kallia_cafe_state?id=eq.main&select=data,updated_at`, {
         headers: {
-          'apikey': SUPABASE_KEY,
-          'Authorization': `Bearer ${SUPABASE_KEY}`
+          'apikey': SUPABASE_KEY
         }
       });
       if (!res.ok) {
         cloudStatus = 'local';
+        cloudLastError = 'HTTP ' + res.status;
         updateCloudBadge();
         return;
       }
@@ -723,8 +823,9 @@
         cloudStatus = 'connected';
         if (isInitial) await pushStateToCloud();
       }
-    } catch {
+    } catch (e) {
       cloudStatus = 'local';
+      cloudLastError = e && e.message ? e.message : 'Network error';
     }
     updateCloudBadge();
   }
@@ -805,6 +906,7 @@
     document.getElementById('modal-title').textContent = title;
     document.getElementById('modal-body').innerHTML = html;
     document.getElementById('modal-backdrop').classList.remove('hidden');
+    if (typeof updateInstallBtn === 'function') updateInstallBtn();
     if (window.lucide) window.lucide.createIcons();
   }
 
@@ -1111,6 +1213,8 @@
         ...(state.features.liveTracking ? [{ id: 'tracking', label: tr('tracking'), icon: 'radar' }] : []),
         ...(state.features.loyalty && db().loyaltyConfig.enabled ? [{ id: 'loyalty', label: tr('loyalty'), icon: 'gift' }] : []),
         ...(state.features.qrTables ? [{ id: 'qr', label: tr('qrScan'), icon: 'qr-code' }] : []),
+        { id: 'events', label: ui.lang === 'ar' ? 'المناسبات' : 'Events', icon: 'sparkles' },
+        { id: 'gallery', label: ui.lang === 'ar' ? 'المعرض' : 'Gallery', icon: 'image' },
         { id: 'favorites', label: tr('favorites'), icon: 'heart' },
         { id: 'more', label: tr('more'), icon: 'menu' }
       ];
@@ -1118,6 +1222,8 @@
       tabs = [
         { id: 'orders', label: 'الطلبات', icon: 'clipboard-list' },
         { id: 'reservations', label: 'الحجوزات', icon: 'calendar' },
+        { id: 'events', label: 'المناسبات والعربون', icon: 'sparkles' },
+        { id: 'gallery', label: 'المعرض', icon: 'image' },
         { id: 'products', label: 'المنتجات', icon: 'coffee' },
         { id: 'categories', label: 'الأقسام', icon: 'folder' },
         { id: 'reviews', label: 'التقييمات', icon: 'star' },
@@ -1126,7 +1232,8 @@
         { id: 'qr', label: 'QR الطاولات', icon: 'qr-code' },
         ...(state.features.analytics ? [{ id: 'analytics', label: 'التحليلات', icon: 'bar-chart-3' }] : []),
         ...(ui.adminRole === 'owner' ? [{ id: 'security', label: 'الأمان وكلمة المرور العليا', icon: 'shield-alert' }] : []),
-        { id: 'settings', label: 'الإعدادات والسجل', icon: 'settings' }
+        { id: 'settings', label: 'الإعدادات والسجل', icon: 'settings' },
+        { id: 'help', label: 'المساعدة والنسخ', icon: 'help-circle' }
       ];
     }
 
@@ -2970,6 +3077,504 @@
     }));
   }
 
+
+  // =========================================================================
+  // PHASE 2: Events Booking, Gallery, Deposit/Transfer Info, Copy Buttons,
+  //          Offline Admin Help Guide, and Backup/Restore Center
+  // =========================================================================
+  const DEFAULT_EVENT_TYPES = [
+    { id: 'birthday', ar: 'عيد ميلاد', en: 'Birthday' },
+    { id: 'engagement', ar: 'خطوبة', en: 'Engagement' },
+    { id: 'graduation', ar: 'تخرج', en: 'Graduation' },
+    { id: 'private_party', ar: 'حفلة خاصة', en: 'Private Party' },
+    { id: 'romantic', ar: 'مناسبة رومانسية', en: 'Romantic Occasion' },
+    { id: 'family', ar: 'تجمع عائلي', en: 'Family Gathering' }
+  ];
+
+  const EVENT_STATUS_LABELS = {
+    awaiting_deposit: { ar: 'انتظار العربون', en: 'Awaiting Deposit', cls: 'bg-amber-100 text-amber-800 border-amber-300' },
+    payment_review:   { ar: 'مراجعة الدفع',   en: 'Payment Review',   cls: 'bg-sky-100 text-sky-800 border-sky-300' },
+    confirmed:        { ar: 'مؤكد',           en: 'Confirmed',        cls: 'bg-emerald-100 text-emerald-800 border-emerald-300' },
+    completed:        { ar: 'مكتمل',          en: 'Completed',        cls: 'bg-teal-100 text-teal-800 border-teal-300' },
+    cancelled:        { ar: 'ملغى',           en: 'Cancelled',        cls: 'bg-rose-100 text-rose-800 border-rose-300' },
+    no_show:          { ar: 'لم يحضر',        en: 'No Show',          cls: 'bg-stone-200 text-stone-800 border-stone-300' }
+  };
+
+  function ensurePhase2Data(envObj) {
+    if (!envObj) return {};
+    if (!Array.isArray(envObj.eventTypes) || envObj.eventTypes.length === 0) {
+      envObj.eventTypes = DEFAULT_EVENT_TYPES.map(x => ({ ...x }));
+    }
+    if (!Array.isArray(envObj.eventPackages)) envObj.eventPackages = [];
+    if (!Array.isArray(envObj.eventBookings)) envObj.eventBookings = [];
+    if (!Array.isArray(envObj.gallery)) envObj.gallery = [];
+    if (!envObj.depositConfig || typeof envObj.depositConfig !== 'object') {
+      envObj.depositConfig = {
+        method: 'InstaPay',
+        recipientName: '',
+        accountNumber: '',
+        depositPercent: 30,
+        holdHours: 24
+      };
+    }
+    if (typeof envObj.lastBackupAt !== 'string') envObj.lastBackupAt = '';
+    return envObj;
+  }
+
+  function copyWithFallback(text, okMsg) {
+    const val = String(text || '');
+    if (!val) return;
+    const done = () => { if (typeof toast === 'function') toast(okMsg || (ui.lang === 'ar' ? 'تم النسخ' : 'Copied'), 'success'); };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(val).then(done).catch(() => fallbackCopy(val, done));
+    } else {
+      fallbackCopy(val, done);
+    }
+  }
+  function fallbackCopy(val, cb) {
+    const ta = document.createElement('textarea');
+    ta.value = val;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand('copy'); cb(); } catch { if (typeof toast === 'function') toast('انسخ النص يدوياً', 'error'); }
+    document.body.removeChild(ta);
+  }
+
+  function makeRandomRef(prefix) {
+    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    let s = '';
+    for (let i = 0; i < 6; i++) s += chars[Math.floor(Math.random() * chars.length)];
+    return prefix + '-' + s;
+  }
+
+  function renderCustomerEvents(box) {
+    const d = ensurePhase2Data(db());
+    const cfg = d.depositConfig;
+    const isAr = ui.lang === 'ar';
+    const pkgs = d.eventPackages;
+    const lastBk = ui.lastEventBooking || null;
+
+    box.innerHTML = `
+      <div class="max-w-3xl mx-auto space-y-5">
+        <div class="card p-5 border-t-4 border-amber-600">
+          <h2 class="text-xl font-extrabold mb-1">${isAr ? 'حجز المناسبات والحفلات' : 'Events & Private Bookings'}</h2>
+          <p class="text-sm text-[var(--ink-muted)]">${isAr ? 'اختر نوع المناسبة والموعد والباقة، وسيتم عرض التكلفة والعربون المطلوب بوضوح قبل الإرسال.' : 'Choose event type, date, and package. Deposit and remaining balance appear clearly before submitting.'}</p>
+        </div>
+
+        ${lastBk ? `
+          <div class="card p-5 border-2 border-emerald-500/60 bg-emerald-50/40 dark:bg-emerald-950/20 space-y-3">
+            <div class="font-extrabold text-emerald-700 dark:text-emerald-300">${isAr ? 'تم تسجيل طلب المناسبة بنجاح' : 'Event booking submitted'}</div>
+            <div class="grid sm:grid-cols-2 gap-2 text-sm">
+              <div class="flex items-center justify-between gap-2 bg-[var(--surface)] border border-[var(--border)] rounded-xl p-2.5">
+                <span>${isAr ? 'رقم الحجز:' : 'Ref:'} <strong dir="ltr">${escapeHtml(lastBk.ref)}</strong></span>
+                <button type="button" data-copy="${escapeHtml(lastBk.ref)}" class="px-2.5 py-1 rounded-lg bg-amber-600 text-white text-xs font-bold">${isAr ? 'نسخ' : 'Copy'}</button>
+              </div>
+              <div class="flex items-center justify-between gap-2 bg-[var(--surface)] border border-[var(--border)] rounded-xl p-2.5">
+                <span>${isAr ? 'العربون:' : 'Deposit:'} <strong>${lastBk.depositAmount} ${tr('currency')}</strong></span>
+                <button type="button" data-copy="${lastBk.depositAmount}" class="px-2.5 py-1 rounded-lg bg-amber-600 text-white text-xs font-bold">${isAr ? 'نسخ' : 'Copy'}</button>
+              </div>
+              ${cfg.accountNumber ? `
+              <div class="flex items-center justify-between gap-2 bg-[var(--surface)] border border-[var(--border)] rounded-xl p-2.5 sm:col-span-2">
+                <span>${escapeHtml(cfg.method)} (${escapeHtml(cfg.recipientName || '')}): <strong dir="ltr">${escapeHtml(cfg.accountNumber)}</strong></span>
+                <button type="button" data-copy="${escapeHtml(cfg.accountNumber)}" class="px-2.5 py-1 rounded-lg bg-amber-600 text-white text-xs font-bold">${isAr ? 'نسخ' : 'Copy'}</button>
+              </div>` : ''}
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button type="button" id="ev-wa-send" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold">${isAr ? 'إرسال تفاصيل الحجز عبر واتساب' : 'Send via WhatsApp'}</button>
+              <button type="button" id="ev-copy-summary" class="px-4 py-2 rounded-xl border border-[var(--border)] bg-[var(--surface)] text-sm font-bold">${isAr ? 'نسخ ملخص الحجز' : 'Copy Summary'}</button>
+            </div>
+          </div>
+        ` : ''}
+
+        <form id="ev-booking-form" class="card p-5 space-y-4">
+          <div class="grid sm:grid-cols-2 gap-3">
+            <label class="block text-sm font-bold">${isAr ? 'الاسم الكامل' : 'Full Name'}
+              <input id="ev-name" required class="mt-1 w-full rounded-xl border border-[var(--border)] bg-[var(--surface-soft)] px-3 py-2 text-sm font-normal" placeholder="${isAr ? 'اكتب اسمك' : 'Your name'}">
+            </label>
+            <label class="block text-sm font-bold">${isAr ? 'رقم الهاتف المصري' : 'Egyptian Phone'}
+              <input id="ev-phone" required dir="ltr" class="mt-1 w-full rounded-xl border border-[var(--border)] bg-[var(--surface-soft)] px-3 py-2 text-sm font-normal" placeholder="01XXXXXXXXX">
+            </label>
+            <label class="block text-sm font-bold">${isAr ? 'نوع المناسبة' : 'Event Type'}
+              <select id="ev-type" class="mt-1 w-full rounded-xl border border-[var(--border)] bg-[var(--surface-soft)] px-3 py-2 text-sm font-normal">
+                ${d.eventTypes.map(t => `<option value="${escapeHtml(t.id)}">${escapeHtml(isAr ? t.ar : (t.en || t.ar))}</option>`).join('')}
+              </select>
+            </label>
+            <label class="block text-sm font-bold">${isAr ? 'عدد الضيوف' : 'Guest Count'}
+              <input id="ev-guests" type="number" min="2" max="200" value="10" required class="mt-1 w-full rounded-xl border border-[var(--border)] bg-[var(--surface-soft)] px-3 py-2 text-sm font-normal">
+            </label>
+            <label class="block text-sm font-bold">${isAr ? 'التاريخ' : 'Date'}
+              <input id="ev-date" type="date" required class="mt-1 w-full rounded-xl border border-[var(--border)] bg-[var(--surface-soft)] px-3 py-2 text-sm font-normal">
+            </label>
+            <label class="block text-sm font-bold">${isAr ? 'الوقت' : 'Time'}
+              <input id="ev-time" type="time" required class="mt-1 w-full rounded-xl border border-[var(--border)] bg-[var(--surface-soft)] px-3 py-2 text-sm font-normal">
+            </label>
+          </div>
+
+          ${pkgs.length ? `
+            <label class="block text-sm font-bold">${isAr ? 'اختر الباقة' : 'Package'}
+              <select id="ev-pkg" class="mt-1 w-full rounded-xl border border-[var(--border)] bg-[var(--surface-soft)] px-3 py-2 text-sm font-normal">
+                <option value="">${isAr ? 'تحديد لاحقاً مع الإدارة' : 'Decide later with admin'}</option>
+                ${pkgs.map(pk => `<option value="${escapeHtml(pk.id)}" data-price="${Number(pk.price || 0)}">${escapeHtml(pk.name)} — ${Number(pk.price || 0)} ${tr('currency')} (${isAr ? 'حتى' : 'up to'} ${Number(pk.maxGuests || 0)} ${isAr ? 'ضيف' : 'guests'})</option>`).join('')}
+              </select>
+            </label>
+          ` : `<div class="text-xs text-[var(--ink-muted)] bg-[var(--surface-soft)] rounded-xl p-3">${isAr ? 'لم تضف الإدارة باقات أسعار بعد — يمكنك إرسال طلبك وسيتم التواصل معك لتأكيد السعر والعربون.' : 'No packages configured yet — submit your request and the cafe will confirm pricing.'}</div>`}
+
+          <div class="flex flex-wrap gap-4 text-sm">
+            <label class="inline-flex items-center gap-2"><input id="ev-opt-cake" type="checkbox"> ${isAr ? 'تورتة' : 'Cake'}</label>
+            <label class="inline-flex items-center gap-2"><input id="ev-opt-decor" type="checkbox"> ${isAr ? 'زينة' : 'Decoration'}</label>
+            <label class="inline-flex items-center gap-2"><input id="ev-opt-music" type="checkbox"> ${isAr ? 'موسيقى' : 'Music'}</label>
+          </div>
+
+          <label class="block text-sm font-bold">${isAr ? 'ملاحظات إضافية' : 'Notes'}
+            <textarea id="ev-notes" rows="2" class="mt-1 w-full rounded-xl border border-[var(--border)] bg-[var(--surface-soft)] px-3 py-2 text-sm font-normal" placeholder="${isAr ? 'أي تفاصيل خاصة بالمناسبة...' : 'Any special details...'}"></textarea>
+          </label>
+
+          <div id="ev-price-box" class="hidden rounded-xl bg-[var(--surface-soft)] border border-[var(--border)] p-3 text-sm"></div>
+
+          <button type="submit" class="w-full py-3 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-extrabold text-sm">${isAr ? 'إرسال طلب حجز المناسبة' : 'Submit Event Booking'}</button>
+        </form>
+      </div>
+    `;
+
+    box.querySelectorAll('button[data-copy]').forEach(btn => {
+      btn.addEventListener('click', () => copyWithFallback(btn.dataset.copy));
+    });
+    if (lastBk) {
+      const summary = `${isAr ? 'حجز مناسبة - كاليا كافيه' : 'Event Booking - Kallia Cafe'}\n${isAr ? 'رقم الحجز' : 'Ref'}: ${lastBk.ref}\n${isAr ? 'الاسم' : 'Name'}: ${lastBk.name}\n${isAr ? 'الهاتف' : 'Phone'}: ${lastBk.phone}\n${isAr ? 'النوع' : 'Type'}: ${lastBk.typeName}\n${isAr ? 'التاريخ' : 'Date'}: ${lastBk.date} ${lastBk.time}\n${isAr ? 'الضيوف' : 'Guests'}: ${lastBk.guests}\n${isAr ? 'الإجمالي التقديري' : 'Est. Total'}: ${lastBk.totalPrice} ${tr('currency')}\n${isAr ? 'العربون' : 'Deposit'}: ${lastBk.depositAmount} ${tr('currency')}\n${isAr ? 'المتبقي' : 'Remaining'}: ${lastBk.remainingAmount} ${tr('currency')}`;
+      const cs = document.getElementById('ev-copy-summary');
+      if (cs) cs.addEventListener('click', () => copyWithFallback(summary));
+      const waBtn = document.getElementById('ev-wa-send');
+      if (waBtn) waBtn.addEventListener('click', () => {
+        const waNum = normalizeDigits((d.settings && (d.settings.whatsapp || d.settings.phone)) || '').replace(/[^\d]/g, '');
+        if (!waNum) { toast(isAr ? 'رقم واتساب الكافيه لم يُضف بعد في الإدارة.' : 'Cafe WhatsApp number is not set yet.', 'error'); return; }
+        window.open(`https://wa.me/${waNum}?text=${encodeURIComponent(summary)}`, '_blank', 'noopener');
+      });
+    }
+
+    const pkgSel = document.getElementById('ev-pkg');
+    const priceBox = document.getElementById('ev-price-box');
+    const updatePricePreview = () => {
+      if (!pkgSel || !priceBox) return;
+      const opt = pkgSel.options[pkgSel.selectedIndex];
+      const total = opt ? Number(opt.dataset.price || 0) : 0;
+      if (total > 0) {
+        const pct = Math.min(100, Math.max(0, Number(cfg.depositPercent || 30)));
+        const dep = Math.round(total * pct / 100);
+        const rem = Math.max(0, total - dep);
+        priceBox.classList.remove('hidden');
+        priceBox.innerHTML = `<div class="flex flex-wrap justify-between gap-2"><span>${isAr ? 'السعر:' : 'Price:'} <strong>${total} ${tr('currency')}</strong></span><span>${isAr ? 'العربون' : 'Deposit'} (${pct}%): <strong class="text-amber-700 dark:text-amber-400">${dep} ${tr('currency')}</strong></span><span>${isAr ? 'المتبقي:' : 'Remaining:'} <strong>${rem} ${tr('currency')}</strong></span></div>`;
+      } else priceBox.classList.add('hidden');
+    };
+    if (pkgSel) pkgSel.addEventListener('change', updatePricePreview);
+
+    document.getElementById('ev-booking-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const name = document.getElementById('ev-name').value.trim();
+      const phoneRes = normalizeEgyptPhone(document.getElementById('ev-phone').value);
+      if (!phoneRes.ok) {
+        toast(isAr ? 'يرجى إدخال رقم هاتف مصري صحيح يبدأ بـ 01.' : 'Please enter a valid Egyptian phone starting with 01.', 'error');
+        return;
+      }
+      const typeId = document.getElementById('ev-type').value;
+      const typeObj = d.eventTypes.find(t => t.id === typeId) || d.eventTypes[0];
+      const guests = Math.max(2, Number(normalizeDigits(document.getElementById('ev-guests').value) || 2));
+      const date = document.getElementById('ev-date').value;
+      const time = document.getElementById('ev-time').value;
+      const pkgId = pkgSel ? pkgSel.value : '';
+      const pkgObj = pkgs.find(pk => pk.id === pkgId);
+      const totalPrice = pkgObj ? Number(pkgObj.price || 0) : 0;
+      const pct = Math.min(100, Math.max(0, Number(cfg.depositPercent || 30)));
+      const depositAmount = Math.round(totalPrice * pct / 100);
+      const remainingAmount = Math.max(0, totalPrice - depositAmount);
+      const addons = [
+        document.getElementById('ev-opt-cake').checked ? (isAr ? 'تورتة' : 'Cake') : '',
+        document.getElementById('ev-opt-decor').checked ? (isAr ? 'زينة' : 'Decoration') : '',
+        document.getElementById('ev-opt-music').checked ? (isAr ? 'موسيقى' : 'Music') : ''
+      ].filter(Boolean);
+      const booking = {
+        id: 'ev_' + Date.now(),
+        ref: makeRandomRef('EV'),
+        name, phone: phoneRes.value, typeId, typeName: isAr ? typeObj.ar : (typeObj.en || typeObj.ar),
+        guests, date, time, packageName: pkgObj ? pkgObj.name : '', addons,
+        notes: document.getElementById('ev-notes').value.trim(),
+        totalPrice, depositAmount, remainingAmount,
+        status: 'awaiting_deposit',
+        createdAt: new Date().toISOString()
+      };
+      d.eventBookings.unshift(booking);
+      ui.lastEventBooking = booking;
+      if (typeof state.notifications !== 'undefined') {
+        state.notifications.unshift({ id: 'n_' + Date.now(), title: 'طلب مناسبة جديد', message: `${booking.ref} — ${booking.typeName} (${booking.guests} ضيف)`, read: false, time: new Date().toISOString() });
+      }
+      saveState();
+      toast(isAr ? 'تم تسجيل طلب المناسبة!' : 'Event booking submitted!', 'success');
+      render();
+    });
+  }
+
+  function renderCustomerGallery(box) {
+    const d = ensurePhase2Data(db());
+    const isAr = ui.lang === 'ar';
+    box.innerHTML = `
+      <div class="space-y-4">
+        <div class="card p-5">
+          <h2 class="text-xl font-extrabold mb-1">${isAr ? 'معرض صور كاليا كافيه' : 'Kallia Cafe Gallery'}</h2>
+          <p class="text-sm text-[var(--ink-muted)]">${isAr ? 'لقطات من أجواء الكافيه والمناسبات الخاصة.' : 'Moments from Kallia Cafe and private events.'}</p>
+        </div>
+        ${d.gallery.length ? `
+          <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            ${d.gallery.map(g => `
+              <figure class="card overflow-hidden">
+                <img src="${escapeHtml(g.url)}" alt="${escapeHtml(g.title || 'Kallia Cafe')}" loading="lazy" class="w-full h-56 object-cover">
+                <figcaption class="p-3">
+                  <div class="font-bold text-sm">${escapeHtml(g.title || '')}</div>
+                  ${g.album ? `<div class="text-xs text-[var(--ink-muted)]">${escapeHtml(g.album)}</div>` : ''}
+                </figcaption>
+              </figure>
+            `).join('')}
+          </div>
+        ` : `<div class="card p-8 text-center text-sm text-[var(--ink-muted)]">${isAr ? 'لم يتم إضافة صور للمعرض بعد. يمكن للإدارة رفع الصور من تبويب المعرض في لوحة الإدارة.' : 'No photos in the gallery yet. Admins can add photos from the Admin Gallery tab.'}</div>`}
+      </div>
+    `;
+  }
+
+  function renderAdminEvents(box) {
+    const d = ensurePhase2Data(db());
+    const cfg = d.depositConfig;
+    box.innerHTML = `
+      <div class="space-y-5">
+        <div class="card p-5 space-y-3">
+          <h2 class="text-lg font-extrabold">إعدادات العربون والتحويل (InstaPay / المحافظ)</h2>
+          <form id="adm-dep-form" class="grid sm:grid-cols-2 gap-3 text-sm">
+            <label class="font-bold">وسيلة التحويل
+              <input id="dep-method" value="${escapeHtml(cfg.method || 'InstaPay')}" class="mt-1 w-full rounded-xl border border-[var(--border)] bg-[var(--surface-soft)] px-3 py-2 font-normal">
+            </label>
+            <label class="font-bold">اسم المستلم
+              <input id="dep-name" value="${escapeHtml(cfg.recipientName || '')}" placeholder="يظهر للعميل عند الحجز" class="mt-1 w-full rounded-xl border border-[var(--border)] bg-[var(--surface-soft)] px-3 py-2 font-normal">
+            </label>
+            <label class="font-bold">رقم التحويل / حساب InstaPay
+              <input id="dep-num" dir="ltr" value="${escapeHtml(cfg.accountNumber || '')}" placeholder="مثال: 01XXXXXXXXX أو user@instapay" class="mt-1 w-full rounded-xl border border-[var(--border)] bg-[var(--surface-soft)] px-3 py-2 font-normal">
+            </label>
+            <div class="grid grid-cols-2 gap-2">
+              <label class="font-bold">نسبة العربون %
+                <input id="dep-pct" type="number" min="0" max="100" value="${Number(cfg.depositPercent || 30)}" class="mt-1 w-full rounded-xl border border-[var(--border)] bg-[var(--surface-soft)] px-3 py-2 font-normal">
+              </label>
+              <label class="font-bold">مهلة التحويل (ساعة)
+                <input id="dep-hours" type="number" min="1" max="168" value="${Number(cfg.holdHours || 24)}" class="mt-1 w-full rounded-xl border border-[var(--border)] bg-[var(--surface-soft)] px-3 py-2 font-normal">
+              </label>
+            </div>
+            <div class="sm:col-span-2">
+              <button type="submit" class="px-5 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold">حفظ إعدادات العربون</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="card p-5 space-y-3">
+          <h3 class="text-base font-extrabold">باقات المناسبات (${d.eventPackages.length})</h3>
+          <form id="adm-pkg-form" class="grid sm:grid-cols-4 gap-2 text-sm">
+            <input id="pkg-name" required placeholder="اسم الباقة" class="rounded-xl border border-[var(--border)] bg-[var(--surface-soft)] px-3 py-2">
+            <input id="pkg-price" required type="number" min="0" placeholder="السعر (ج.م)" class="rounded-xl border border-[var(--border)] bg-[var(--surface-soft)] px-3 py-2">
+            <input id="pkg-max" required type="number" min="2" placeholder="أقصى عدد ضيوف" class="rounded-xl border border-[var(--border)] bg-[var(--surface-soft)] px-3 py-2">
+            <button type="submit" class="rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-4 py-2">إضافة باقة</button>
+          </form>
+          <div class="space-y-2">
+            ${d.eventPackages.map(pk => `
+              <div class="flex items-center justify-between gap-2 rounded-xl border border-[var(--border)] p-3 text-sm">
+                <div><strong>${escapeHtml(pk.name)}</strong> — ${Number(pk.price)} ج.م (حتى ${Number(pk.maxGuests)} ضيف)</div>
+                <button type="button" data-del-pkg="${escapeHtml(pk.id)}" class="px-3 py-1 rounded-lg bg-rose-600 text-white text-xs font-bold">حذف</button>
+              </div>
+            `).join('') || '<div class="text-xs text-[var(--ink-muted)]">لا توجد باقات بعد.</div>'}
+          </div>
+        </div>
+
+        <div class="card p-5 space-y-3">
+          <h3 class="text-base font-extrabold">طلبات حجز المناسبات (${d.eventBookings.length})</h3>
+          <div class="space-y-3">
+            ${d.eventBookings.map(b => {
+              const st = EVENT_STATUS_LABELS[b.status] || EVENT_STATUS_LABELS.awaiting_deposit;
+              return `
+                <div class="rounded-xl border border-[var(--border)] p-4 text-sm space-y-2">
+                  <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div><strong dir="ltr">${escapeHtml(b.ref)}</strong> — ${escapeHtml(b.typeName)} | ${escapeHtml(b.name)} (<span dir="ltr">${escapeHtml(b.phone)}</span>)</div>
+                    <span class="text-xs px-2.5 py-1 rounded-full border font-bold ${st.cls}">${st.ar}</span>
+                  </div>
+                  <div class="text-xs text-[var(--ink-muted)]">الموعد: ${escapeHtml(b.date)} ${escapeHtml(b.time)} | الضيوف: ${b.guests} | السعر: ${b.totalPrice} ج.م | العربون: ${b.depositAmount} ج.م | المتبقي: ${b.remainingAmount} ج.م</div>
+                  ${b.notes ? `<div class="text-xs">ملاحظات: ${escapeHtml(b.notes)}</div>` : ''}
+                  <div class="flex flex-wrap items-center gap-2 pt-1">
+                    <select data-ev-st="${escapeHtml(b.id)}" class="rounded-lg border border-[var(--border)] bg-[var(--surface-soft)] px-2 py-1 text-xs font-bold">
+                      ${Object.entries(EVENT_STATUS_LABELS).map(([k, v]) => `<option value="${k}" ${b.status === k ? 'selected' : ''}>${v.ar}</option>`).join('')}
+                    </select>
+                    <button type="button" data-copy-ev="${escapeHtml(b.ref)}" class="px-2.5 py-1 rounded-lg border border-[var(--border)] text-xs font-bold">نسخ الرقم</button>
+                    <span class="text-[11px] text-[var(--ink-muted)]">${formatCairoTime(b.createdAt, 'ar-EG')}</span>
+                  </div>
+                </div>
+              `;
+            }).join('') || '<div class="text-xs text-[var(--ink-muted)]">لا توجد طلبات مناسبات حتى الآن.</div>'}
+          </div>
+        </div>
+      </div>
+    `;
+
+    document.getElementById('adm-dep-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      d.depositConfig = {
+        method: document.getElementById('dep-method').value.trim(),
+        recipientName: document.getElementById('dep-name').value.trim(),
+        accountNumber: normalizeDigits(document.getElementById('dep-num').value.trim()),
+        depositPercent: Math.min(100, Math.max(0, Number(document.getElementById('dep-pct').value || 30))),
+        holdHours: Math.max(1, Number(document.getElementById('dep-hours').value || 24))
+      };
+      addAudit('تحديث إعدادات العربون', `${d.depositConfig.method} - ${d.depositConfig.depositPercent}%`);
+      saveState(); toast('تم حفظ إعدادات العربون بنجاح.', 'success'); render();
+    });
+    document.getElementById('adm-pkg-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      d.eventPackages.push({
+        id: 'pkg_' + Date.now(),
+        name: document.getElementById('pkg-name').value.trim(),
+        price: Math.max(0, Number(document.getElementById('pkg-price').value || 0)),
+        maxGuests: Math.max(2, Number(document.getElementById('pkg-max').value || 10))
+      });
+      addAudit('إضافة باقة مناسبات', document.getElementById('pkg-name').value.trim());
+      saveState(); toast('تمت إضافة الباقة.', 'success'); render();
+    });
+    box.querySelectorAll('button[data-del-pkg]').forEach(btn => btn.addEventListener('click', () => {
+      d.eventPackages = d.eventPackages.filter(x => x.id !== btn.dataset.delPkg);
+      saveState(); render();
+    }));
+    box.querySelectorAll('select[data-ev-st]').forEach(sel => sel.addEventListener('change', () => {
+      const target = d.eventBookings.find(x => x.id === sel.dataset.evSt);
+      if (target) {
+        const prev = target.status;
+        target.status = sel.value;
+        addAudit('تغيير حالة مناسبة', `${target.ref}: ${prev} -> ${sel.value}`);
+        saveState(); toast('تم تحديث حالة المناسبة.', 'success'); render();
+      }
+    }));
+    box.querySelectorAll('button[data-copy-ev]').forEach(btn => btn.addEventListener('click', () => copyWithFallback(btn.dataset.copyEv)));
+  }
+
+  function renderAdminGallery(box) {
+    const d = ensurePhase2Data(db());
+    box.innerHTML = `
+      <div class="space-y-5">
+        <div class="card p-5 space-y-3">
+          <h2 class="text-lg font-extrabold">إدارة معرض الصور</h2>
+          <form id="adm-gal-form" class="grid sm:grid-cols-3 gap-2 text-sm">
+            <input id="gal-url" required dir="ltr" placeholder="رابط الصورة (https://...)" class="rounded-xl border border-[var(--border)] bg-[var(--surface-soft)] px-3 py-2">
+            <input id="gal-title" placeholder="عنوان الصورة" class="rounded-xl border border-[var(--border)] bg-[var(--surface-soft)] px-3 py-2">
+            <input id="gal-album" placeholder="الألبوم (مثال: المكان / الحفلات)" class="rounded-xl border border-[var(--border)] bg-[var(--surface-soft)] px-3 py-2">
+            <div class="sm:col-span-3">
+              <button type="submit" class="px-5 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold">إضافة صورة للمعرض</button>
+            </div>
+          </form>
+        </div>
+        <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          ${d.gallery.map(g => `
+            <div class="card overflow-hidden">
+              <img src="${escapeHtml(g.url)}" alt="${escapeHtml(g.title || '')}" loading="lazy" class="w-full h-44 object-cover">
+              <div class="p-3 flex items-center justify-between gap-2 text-sm">
+                <div>
+                  <div class="font-bold">${escapeHtml(g.title || 'صورة')}</div>
+                  <div class="text-xs text-[var(--ink-muted)]">${escapeHtml(g.album || '')}</div>
+                </div>
+                <button type="button" data-del-gal="${escapeHtml(g.id)}" class="px-3 py-1 rounded-lg bg-rose-600 text-white text-xs font-bold">حذف</button>
+              </div>
+            </div>
+          `).join('') || '<div class="card p-6 text-center text-sm text-[var(--ink-muted)] sm:col-span-2 lg:col-span-3">لا توجد صور في المعرض بعد.</div>'}
+        </div>
+      </div>
+    `;
+    document.getElementById('adm-gal-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const url = document.getElementById('gal-url').value.trim();
+      if (!/^https?:\/\//i.test(url)) { toast('يرجى إدخال رابط صورة يبدأ بـ https://', 'error'); return; }
+      d.gallery.unshift({
+        id: 'gal_' + Date.now(),
+        url,
+        title: document.getElementById('gal-title').value.trim(),
+        album: document.getElementById('gal-album').value.trim(),
+        addedAt: new Date().toISOString()
+      });
+      addAudit('إضافة صورة للمعرض', url);
+      saveState(); toast('تمت إضافة الصورة للمعرض.', 'success'); render();
+    });
+    box.querySelectorAll('button[data-del-gal]').forEach(btn => btn.addEventListener('click', () => {
+      d.gallery = d.gallery.filter(x => x.id !== btn.dataset.delGal);
+      saveState(); render();
+    }));
+  }
+
+  function renderAdminHelpAndBackup(box) {
+    const d = ensurePhase2Data(db());
+    const lastBk = d.lastBackupAt ? formatCairoTime(d.lastBackupAt, 'ar-EG') : 'لم يتم إنشاء نسخة بعد';
+    box.innerHTML = `
+      <div class="space-y-5 max-w-3xl mx-auto">
+        <div class="card p-5 space-y-3 border-t-4 border-amber-600">
+          <h2 class="text-lg font-extrabold">مركز النسخ الاحتياطي</h2>
+          <p class="text-sm text-[var(--ink-muted)]">آخر نسخة احتياطية: <strong>${escapeHtml(lastBk)}</strong></p>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" id="bk-export-btn" class="px-4 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-sm font-bold">تصدير نسخة احتياطية (JSON)</button>
+            ${ui.adminRole === 'owner' ? `<label class="px-4 py-2.5 rounded-xl border border-[var(--border)] bg-[var(--surface-soft)] text-sm font-bold cursor-pointer inline-flex items-center">استعادة نسخة (للمدير فقط)<input id="bk-import-file" type="file" accept=".json,application/json" class="hidden"></label>` : `<span class="text-xs text-[var(--ink-muted)] self-center">الاستعادة متاحة للمدير فقط.</span>`}
+          </div>
+          <p class="text-xs text-[var(--ink-muted)]">تنبيه: يُنصح بتنزيل نسخة احتياطية قبل أي تعديل كبير. لا يتم إرسال أي بيانات لجهة خارجية.</p>
+        </div>
+
+        <div class="card p-5 space-y-3">
+          <h2 class="text-lg font-extrabold">مساعد إرشادي سريع للإدارة (يعمل بدون إنترنت)</h2>
+          <div class="space-y-2.5 text-sm leading-relaxed">
+            <div class="rounded-xl bg-[var(--surface-soft)] p-3"><strong>1. الطلبات والحجوزات:</strong> راجع الطلبات الجديدة وغيّر حالتها ليظهر التحديث فوراً للعميل في صفحة التتبع.</div>
+            <div class="rounded-xl bg-[var(--surface-soft)] p-3"><strong>2. المناسبات والعربون:</strong> أضف رقم التحويل (InstaPay أو محفظة) ونسبة العربون والباقات من تبويب <strong>المناسبات والعربون</strong>.</div>
+            <div class="rounded-xl bg-[var(--surface-soft)] p-3"><strong>3. المنتجات والأقسام:</strong> أضف أو أخفِ أو عدّل الأسعار في أي وقت، وستظهر تلقائياً على الموقع وتطبيق الأندرويد.</div>
+            <div class="rounded-xl bg-[var(--surface-soft)] p-3"><strong>4. الأمان وكلمة المرور الرئيسية:</strong> تتيح لك حماية الماستر تغيير كلمة مرور الإدارة وإبطال الجلسات القديمة في أي وقت.</div>
+            <div class="rounded-xl bg-[var(--surface-soft)] p-3"><strong>5. الوضع الفعلي مقابل الاختبار:</strong> تأكد من التحويل إلى <strong>الوضع الفعلي</strong> قبل نشر رابط الكافيه للعملاء.</div>
+          </div>
+        </div>
+      </div>
+    `;
+
+    document.getElementById('bk-export-btn').addEventListener('click', () => {
+      d.lastBackupAt = new Date().toISOString();
+      saveState();
+      const payload = JSON.stringify({ exportedAt: d.lastBackupAt, app: 'Kallia Cafe', envMode: state.envMode, envs: state.envs, features: state.features }, null, 2);
+      const blob = new Blob([payload], { type: 'application/json;charset=utf-8' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `kallia-cafe-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(a.href);
+      toast('تم تصدير النسخة الاحتياطية بنجاح.', 'success');
+      render();
+    });
+
+    const imp = document.getElementById('bk-import-file');
+    if (imp) imp.addEventListener('change', () => {
+      const file = imp.files && imp.files[0];
+      if (!file) return;
+      if (!confirm('تحذير: استعادة النسخة ستستبدل بيانات الكافيه الحالية. هل أنت متأكد؟')) { imp.value = ''; return; }
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(String(reader.result || ''));
+          if (!parsed || !parsed.envs || !parsed.envs.live || !parsed.envs.demo) {
+            toast('ملف النسخة الاحتياطية غير صالح.', 'error'); return;
+          }
+          state.envs = parsed.envs;
+          if (parsed.features) state.features = parsed.features;
+          addAudit('استعادة نسخة احتياطية', file.name);
+          saveState();
+          toast('تمت استعادة النسخة الاحتياطية بنجاح.', 'success');
+          render();
+        } catch {
+          toast('فشل قراءة ملف JSON.', 'error');
+        }
+      };
+      reader.readAsText(file, 'utf-8');
+    });
+  }
+
   // MAIN RENDER
   function render() {
     destroyCharts();
@@ -2983,6 +3588,8 @@
       else if (ui.customerTab === 'loyalty') renderCustomerLoyalty(box);
       else if (ui.customerTab === 'qr') renderCustomerQR(box);
       else if (ui.customerTab === 'favorites') renderCustomerFavorites(box);
+      else if (ui.customerTab === 'events') renderCustomerEvents(box);
+      else if (ui.customerTab === 'gallery') renderCustomerGallery(box);
       else if (ui.customerTab === 'more') renderCustomerMore(box);
       else renderStaticPage(box, ui.customerTab);
     } else {
@@ -2997,9 +3604,83 @@
       else if (ui.adminTab === 'qr') renderAdminQR(box);
       else if (ui.adminTab === 'analytics') renderAdminAnalytics(box);
       else if (ui.adminTab === 'security') renderAdminSecurity(box);
+      else if (ui.adminTab === 'events') renderAdminEvents(box);
+      else if (ui.adminTab === 'gallery') renderAdminGallery(box);
+      else if (ui.adminTab === 'help') renderAdminHelpAndBackup(box);
       else if (ui.adminTab === 'settings') renderAdminSettings(box);
     }
     if (window.lucide) window.lucide.createIcons();
+  }
+
+
+  // =========================================================================
+  // Install App Button (Android 1-tap PWA + iPhone/iPad Safari guide)
+  // =========================================================================
+  let deferredInstallPrompt = null;
+  const isStandaloneApp = () =>
+    window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+  const isIosDevice = () =>
+    /iphone|ipad|ipod/i.test(navigator.userAgent || '') && !window.MSStream;
+
+  function updateInstallBtn() {
+    const btn = document.getElementById('install-app-btn');
+    const lbl = document.getElementById('install-app-label');
+    if (!btn) return;
+    if (isStandaloneApp()) {
+      btn.classList.add('hidden');
+      return;
+    }
+    btn.classList.remove('hidden');
+    if (lbl) lbl.textContent = (typeof ui !== 'undefined' && ui.lang === 'en') ? 'Install' : 'تثبيت';
+  }
+
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    deferredInstallPrompt = e;
+    updateInstallBtn();
+  });
+
+  window.addEventListener('appinstalled', () => {
+    deferredInstallPrompt = null;
+    updateInstallBtn();
+    if (typeof toast === 'function') toast(ui.lang === 'ar' ? 'تم تثبيت تطبيق كاليا كافيه!' : 'Kallia Cafe installed!', 'success');
+  });
+
+  function showInstallGuideModal() {
+    const isAr = ui.lang === 'ar';
+    const ios = isIosDevice();
+    const title = isAr ? 'تثبيت تطبيق كاليا كافيه' : 'Install Kallia Cafe App';
+    const body = ios
+      ? `<div class="space-y-3 text-sm leading-relaxed">
+          <p class="font-bold text-amber-700 dark:text-amber-400">${isAr ? 'خطوات التثبيت على آيفون (Safari):' : 'How to install on iPhone (Safari):'}</p>
+          <div class="rounded-xl bg-[var(--surface-soft)] border border-[var(--border)] p-3"><strong>1.</strong> ${isAr ? 'اضغط على أيقونة <strong>المشاركة (Share)</strong> المربع الذي يخرج منه سهم أسفل الشاشة.' : 'Tap the <strong>Share</strong> icon at the bottom of Safari.'}</div>
+          <div class="rounded-xl bg-[var(--surface-soft)] border border-[var(--border)] p-3"><strong>2.</strong> ${isAr ? 'انزل واختر <strong>إضافة إلى الشاشة الرئيسية (Add to Home Screen)</strong>.' : 'Scroll down and tap <strong>Add to Home Screen</strong>.'}</div>
+          <div class="rounded-xl bg-[var(--surface-soft)] border border-[var(--border)] p-3"><strong>3.</strong> ${isAr ? 'اضغط <strong>إضافة (Add)</strong> — وهيظهر تطبيق كاليا كافيه بالأيقونة الذهبية على شاشتك!' : 'Tap <strong>Add</strong> — Kallia Cafe will appear on your home screen!'}</div>
+        </div>`
+      : `<div class="space-y-3 text-sm leading-relaxed">
+          <p class="font-bold text-amber-700 dark:text-amber-400">${isAr ? 'خطوات التثبيت على أندرويد (Chrome):' : 'How to install on Android (Chrome):'}</p>
+          <div class="rounded-xl bg-[var(--surface-soft)] border border-[var(--border)] p-3"><strong>1.</strong> ${isAr ? 'اضغط على الـ <strong>3 نقط (⋮)</strong> في أعلى متصفح Chrome.' : 'Tap the <strong>3 dots (⋮)</strong> menu in Chrome.'}</div>
+          <div class="rounded-xl bg-[var(--surface-soft)] border border-[var(--border)] p-3"><strong>2.</strong> ${isAr ? 'اختر <strong>تثبيت التطبيق</strong> أو <strong>الإضافة إلى الشاشة الرئيسية</strong>.' : 'Tap <strong>Install app</strong> or <strong>Add to Home screen</strong>.'}</div>
+          <div class="rounded-xl bg-[var(--surface-soft)] border border-[var(--border)] p-3"><strong>3.</strong> ${isAr ? 'اضغط <strong>تثبيت</strong> وهيظهر التطبيق مباشرة على شاشة موبايلك.' : 'Tap <strong>Install</strong> to add the app to your phone.'}</div>
+        </div>`;
+    if (typeof openModal === 'function') openModal(title, body);
+  }
+
+  document.addEventListener('DOMContentLoaded', updateInstallBtn);
+  const installBtnEl = document.getElementById('install-app-btn');
+  if (installBtnEl) {
+    installBtnEl.addEventListener('click', async () => {
+      if (deferredInstallPrompt) {
+        deferredInstallPrompt.prompt();
+        try {
+          const choice = await deferredInstallPrompt.userChoice;
+          if (choice && choice.outcome === 'accepted') deferredInstallPrompt = null;
+        } catch {}
+        updateInstallBtn();
+      } else {
+        showInstallGuideModal();
+      }
+    });
   }
 
   // Global Listeners
