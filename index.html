@@ -292,6 +292,123 @@
     }
     .ks-bar { width: 100%; }
   }
+
+  /* ===== Top Animated Video/Showcase Banner ABOVE Header ===== */
+  #kallia-top-banner {
+    position: relative;
+    width: 100%;
+    height: 76px;
+    overflow: hidden;
+    background: linear-gradient(110deg, #16100C 0%, #2D1D14 40%, #4A2F1D 70%, #16100C 100%);
+    border-bottom: 1px solid rgba(251,191,36,0.35);
+  }
+  @media (min-width: 640px) {
+    #kallia-top-banner { height: 86px; }
+  }
+  #kallia-top-banner video.ktb-vid {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    opacity: 0;
+    transition: opacity 0.6s ease;
+    pointer-events: none;
+  }
+  #kallia-top-banner video.ktb-vid.is-ready { opacity: 0.62; }
+  .ktb-track {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    height: 100%;
+    width: max-content;
+    animation: ktbScroll 28s linear infinite;
+    padding: 0 12px;
+  }
+  .ktb-track:hover { animation-play-state: paused; }
+  .ktb-card {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 7px 14px;
+    border-radius: 16px;
+    background: rgba(20,14,10,0.68);
+    border: 1px solid rgba(251,191,36,0.38);
+    backdrop-filter: blur(6px);
+    color: #FEF3C7;
+    white-space: nowrap;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.28);
+  }
+  .ktb-icon {
+    width: 38px;
+    height: 38px;
+    border-radius: 12px;
+    background: linear-gradient(135deg, #D97706, #78350F);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 20px;
+    flex-shrink: 0;
+    box-shadow: inset 0 1px 2px rgba(255,255,255,0.25);
+  }
+  .ktb-shimmer {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    background: linear-gradient(105deg, transparent 30%, rgba(251,191,36,0.12) 50%, transparent 70%);
+    background-size: 220% 100%;
+    animation: ktbShimmer 6s ease-in-out infinite;
+  }
+  @keyframes ktbScroll {
+    0% { transform: translateX(0); }
+    100% { transform: translateX(50%); }
+  }
+  html[dir="ltr"] .ktb-track { animation-name: ktbScrollLtr; }
+  @keyframes ktbScrollLtr {
+    0% { transform: translateX(0); }
+    100% { transform: translateX(-50%); }
+  }
+  @keyframes ktbShimmer {
+    0% { background-position: 200% 0; }
+    100% { background-position: -200% 0; }
+  }
+  @keyframes ktbBulb {
+    0%, 100% { opacity: 0.45; transform: scale(0.9); }
+    50% { opacity: 1; transform: scale(1.2); }
+  }
+  .wheel-stage {
+    position: relative;
+    width: 286px;
+    height: 286px;
+    margin: 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 9999px;
+    background: radial-gradient(circle, #3B2618 0%, #1E130D 75%, #0E0906 100%);
+    box-shadow: 0 12px 35px rgba(0,0,0,0.45), inset 0 0 0 4px #D97706, inset 0 0 18px rgba(251,191,36,0.35);
+  }
+  .wheel-pointer {
+    position: absolute;
+    top: -10px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 0;
+    height: 0;
+    border-left: 14px solid transparent;
+    border-right: 14px solid transparent;
+    border-top: 26px solid #FCD34D;
+    filter: drop-shadow(0 4px 6px rgba(0,0,0,0.6));
+    z-index: 10;
+    transition: transform 0.08s ease;
+  }
+  .wheel-pointer.tick { transform: translateX(-50%) rotate(-12deg); }
+  @media (prefers-reduced-motion: reduce) {
+    .ktb-track, .ktb-shimmer { animation: none !important; }
+  }
 </style>
 </head>
 <body class="min-h-screen flex flex-col pb-20 md:pb-6">
@@ -339,6 +456,15 @@
 
   <!-- Toast Container -->
   <div id="toast-container" class="fixed top-20 left-1/2 -translate-x-1/2 z-[60] flex flex-col gap-2 max-w-sm w-[92%] pointer-events-none no-print"></div>
+
+  <!-- Animated Food & Drink Showcase Strip (Above Header: Kallia / EN / Admin) -->
+  <div id="kallia-top-banner" class="no-print" aria-label="Kallia Cafe Showcase">
+    <video id="ktb-vid" class="ktb-vid" src="./hero-banner.mp4" autoplay muted playsinline loop preload="metadata"></video>
+    <div class="ktb-shimmer"></div>
+    <div id="ktb-track" class="ktb-track">
+      <!-- Populated dynamically from live products or signature showcase -->
+    </div>
+  </div>
 
   <!-- Top Header -->
   <header class="sticky top-0 z-40 no-print border-b border-[#3A2E27]" style="background: var(--header-bg); color: var(--header-ink);">
@@ -1153,6 +1279,7 @@
       const isArAi = ui.lang === 'ar';
       document.getElementById('kallia-ai-fab-label').textContent = isArAi ? 'اسأل كاليا' : 'Ask AI';
     }
+    if (typeof renderTopShowcaseBanner === 'function') renderTopShowcaseBanner();
     if (window.lucide) window.lucide.createIcons();
   }
 
@@ -1470,6 +1597,7 @@
         { id: 'reservations', label: 'الحجوزات', icon: 'calendar' },
         { id: 'events', label: 'المناسبات والعربون', icon: 'sparkles' },
         { id: 'announcements', label: 'الإعلانات الهامة', icon: 'megaphone' },
+        { id: 'wheel', label: 'عجلة الحظ', icon: 'gift' },
         { id: 'gallery', label: 'المعرض', icon: 'image' },
         { id: 'products', label: 'المنتجات', icon: 'coffee' },
         { id: 'categories', label: 'الأقسام', icon: 'folder' },
@@ -1600,6 +1728,20 @@
                 <button type="button" id="open-private-fb-btn" class="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-black/25 hover:bg-black/35 border border-amber-300/40 text-amber-100 px-4 py-2 rounded-xl font-bold text-xs transition">
                   <i data-lucide="lock" class="w-3.5 h-3.5 text-amber-300 shrink-0"></i>
                   <span>${ui.lang === 'ar' ? 'تقييم سري لمدير الكافيه فقط' : 'Private Feedback for Owner Only'}</span>
+                </button>
+              </div>
+              <div class="pt-1 flex flex-wrap gap-2">
+                <button type="button" id="open-wheel-btn" class="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 bg-gradient-to-l from-amber-400 to-amber-600 hover:from-amber-300 hover:to-amber-500 text-[#1F1A17] px-4 py-2.5 rounded-xl font-extrabold text-xs sm:text-sm shadow-lg transition">
+                  <i data-lucide="gift" class="w-4 h-4 shrink-0"></i>
+                  <span>${ui.lang === 'ar' ? 'عجلة الحظ 🎡' : 'Spin the Wheel 🎡'}</span>
+                </button>
+                <button type="button" id="open-account-btn" class="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 bg-white/15 hover:bg-white/25 border border-amber-300/40 text-amber-100 px-4 py-2.5 rounded-xl font-bold text-xs sm:text-sm transition">
+                  <i data-lucide="user-check" class="w-4 h-4 text-amber-300 shrink-0"></i>
+                  <span id="hero-account-lbl">${getCurrentCustomer() ? (ui.lang === 'ar' ? 'حسابي (' + escapeHtml(getCurrentCustomer().name.split(' ')[0]) + ')' : 'My Account') : (ui.lang === 'ar' ? 'دخول العميل (مجاني)' : 'Customer Sign-In')}</span>
+                </button>
+                <button type="button" id="one-tap-reorder-btn" class="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/50 text-emerald-100 px-4 py-2.5 rounded-xl font-bold text-xs sm:text-sm transition">
+                  <i data-lucide="rotate-ccw" class="w-4 h-4 text-emerald-300 shrink-0"></i>
+                  <span>${ui.lang === 'ar' ? 'اطلب نفس طلبي السابق' : '1-Tap Reorder'}</span>
                 </button>
               </div>
             </div>
@@ -3623,6 +3765,23 @@
     if (typeof envObj.lastBackupAt !== 'string') envObj.lastBackupAt = '';
     if (!Array.isArray(envObj.announcements)) envObj.announcements = [];
     if (!Array.isArray(envObj.privateFeedback)) envObj.privateFeedback = [];
+    if (!envObj.wheelConfig || typeof envObj.wheelConfig !== 'object') {
+      envObj.wheelConfig = {
+        enabled: true,
+        cooldownHours: 168, // أسبوع واحد افتراضياً — الإدارة تقدر تعدلها في أي وقت
+        prizes: [
+          { id: 'wp-1', label: 'خصم 10%', type: 'percent', value: 10, code: 'KALLIA10', weight: 25, color: '#9A4A1C' },
+          { id: 'wp-2', label: 'خصم 15%', type: 'percent', value: 15, code: 'KALLIA15', weight: 15, color: '#2B1D14' },
+          { id: 'wp-3', label: 'حظ أوفر المرة القادمة', type: 'luck', value: 0, code: '', weight: 25, color: '#5C3A21' },
+          { id: 'wp-4', label: 'خصم 20 ج.م', type: 'fixed', value: 20, code: 'KALLIA20', weight: 12, color: '#B45309' },
+          { id: 'wp-5', label: 'مشروب إضافي مجاني', type: 'gift', value: 0, code: 'FREECUP', weight: 8, color: '#3F2718' },
+          { id: 'wp-6', label: 'خصم 5%', type: 'percent', value: 5, code: 'KALLIA5', weight: 30, color: '#7C2D12' }
+        ]
+      };
+    }
+    if (!Array.isArray(envObj.wheelConfig.prizes)) envObj.wheelConfig.prizes = [];
+    if (!Array.isArray(envObj.wheelSpins)) envObj.wheelSpins = [];
+    if (!Array.isArray(envObj.customerAccounts)) envObj.customerAccounts = [];
     return envObj;
   }
 
@@ -4112,6 +4271,7 @@
       else if (ui.adminTab === 'private-feedback') renderAdminPrivateFeedback(box);
       else if (ui.adminTab === 'events') renderAdminEvents(box);
       else if (ui.adminTab === 'announcements') renderAdminAnnouncements(box);
+      else if (ui.adminTab === 'wheel') renderAdminWheel(box);
       else if (ui.adminTab === 'gallery') renderAdminGallery(box);
       else if (ui.adminTab === 'help') renderAdminHelpAndBackup(box);
       else if (ui.adminTab === 'settings') renderAdminSettings(box);
@@ -5170,6 +5330,596 @@
     const skipBtn = document.getElementById('ks-skip-btn');
     if (skipBtn) skipBtn.addEventListener('click', (e) => { e.stopPropagation(); clearTimeout(autoTimer); closeSplash(); });
   })();
+
+  // =========================================================================
+  // Top Animated Food & Drink Showcase Banner (above header)
+  // =========================================================================
+  function renderTopShowcaseBanner() {
+    const track = document.getElementById('ktb-track');
+    const vid = document.getElementById('ktb-vid');
+    if (vid && !vid.dataset.bound) {
+      vid.dataset.bound = '1';
+      vid.addEventListener('canplay', () => vid.classList.add('is-ready'), { once: true });
+      vid.addEventListener('error', () => { vid.style.display = 'none'; });
+    }
+    if (!track) return;
+    const isAr = (typeof ui !== 'undefined' && ui.lang === 'ar');
+    const liveProds = (db().products || []).filter(p => p && p.available !== false);
+    const items = liveProds.length
+      ? liveProds.slice(0, 8).map(p => ({
+          icon: p.image ? `<img src="${escapeHtml(p.image)}" alt="" class="w-full h-full object-cover rounded-xl">` : '☕',
+          title: isAr ? (p.nameAr || p.name || p.nameEn || 'منتج') : (p.nameEn || p.nameAr || p.name || 'Item'),
+          sub: `${p.price || 0} ${tr('currency')}`
+        }))
+      : [
+          { icon: '☕', title: isAr ? 'إسبريسو وقهوة مختصة' : 'Specialty Coffee', sub: isAr ? 'تحميص طازج يومياً' : 'Fresh daily roast' },
+          { icon: '🧊', title: isAr ? 'مشروبات باردة ومثلجة' : 'Iced Drinks', sub: isAr ? 'منعشة طوال اليوم' : 'Chilled all day' },
+          { icon: '🥐', title: isAr ? 'مخبوزات وحلويات' : 'Bakery & Sweets', sub: isAr ? 'مناسبة لقهوتك' : 'Pairs with coffee' },
+          { icon: '🎡', title: isAr ? 'عجلة الحظ الأسبوعية' : 'Spin & Win', sub: isAr ? 'اكسب خصمك الآن' : 'Win your discount' },
+          { icon: '⚡', title: isAr ? 'اطلب زي المرة اللي فاتت' : '1-Tap Reorder', sub: isAr ? 'أسرع طلب في ثانيتين' : 'Repeat in 2s' }
+        ];
+    const htmlCards = items.map(it => `
+      <div class="ktb-card">
+        <div class="ktb-icon">${it.icon}</div>
+        <div>
+          <div class="text-xs font-extrabold leading-tight">${escapeHtml(it.title)}</div>
+          <div class="text-[10px] text-amber-200/85">${escapeHtml(it.sub)}</div>
+        </div>
+      </div>
+    `).join('');
+    // Duplicate track for seamless infinite marquee loop
+    track.innerHTML = htmlCards + htmlCards;
+  }
+
+  // =========================================================================
+  // Free Customer Sign-In (Returning vs New detection) & Exact 1-Tap Reorder
+  // =========================================================================
+  const CUST_SESSION_KEY = 'kallia_cust_session_v1';
+
+  function getCurrentCustomer() {
+    try {
+      const raw = localStorage.getItem(CUST_SESSION_KEY);
+      if (!raw) return null;
+      const obj = JSON.parse(raw);
+      return (obj && obj.phone) ? obj : null;
+    } catch { return null; }
+  }
+
+  function setCurrentCustomer(obj) {
+    try {
+      if (obj) localStorage.setItem(CUST_SESSION_KEY, JSON.stringify(obj));
+      else localStorage.removeItem(CUST_SESSION_KEY);
+    } catch {}
+  }
+
+  function getCustomerPastOrders(cust) {
+    const orders = db().orders || [];
+    const targetPhone = cust && cust.phone ? String(cust.phone).replace(/[^0-9]/g, '') : '';
+    const myKey = state.deviceCustomerKey || '';
+    return orders.filter(o => {
+      if (!o) return false;
+      const oPhone = String(o.customerPhone || '').replace(/[^0-9]/g, '');
+      if (targetPhone && oPhone && (oPhone === targetPhone || oPhone.endsWith(targetPhone.slice(-9)) || targetPhone.endsWith(oPhone.slice(-9)))) return true;
+      if (myKey && o.customerKey === myKey) return true;
+      return false;
+    }).sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
+  }
+
+  function openCustomerAccountModal() {
+    const isAr = ui.lang === 'ar';
+    const cur = getCurrentCustomer();
+    const d = ensurePhase2Data(db());
+    if (cur) {
+      const past = getCustomerPastOrders(cur);
+      const isReturning = past.length > 0;
+      const title = isAr ? 'حسابي في كاليا كافيه' : 'My Kallia Account';
+      const body = `
+        <div class="space-y-3 text-sm">
+          <div class="rounded-2xl p-4 border ${isReturning ? 'bg-emerald-500/10 border-emerald-500/40' : 'bg-amber-500/10 border-amber-500/40'} text-center space-y-1">
+            <div class="text-base font-extrabold">${escapeHtml(cur.name || '')}</div>
+            <div class="text-xs font-mono text-[var(--ink-muted)]" dir="ltr">${escapeHtml(cur.phone || '')}</div>
+            <div class="pt-1">
+              <span class="text-xs font-extrabold px-3 py-1 rounded-full ${isReturning ? 'bg-emerald-500/20 text-emerald-700 dark:text-emerald-300' : 'bg-amber-500/20 text-amber-700 dark:text-amber-300'}">
+                ${isReturning
+                  ? (isAr ? `أهلاً بعودتك — عميل قديم (${past.length} طلب سابق)` : `Welcome back — Returning (${past.length} orders)`)
+                  : (isAr ? 'أهلاً بيك لأول مرة — عميل جديد' : 'Welcome — New Customer')}
+              </span>
+            </div>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" id="acc-reorder-btn" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white py-2.5 rounded-xl font-extrabold text-xs">${isAr ? 'اطلب نفس طلبي السابق' : '1-Tap Reorder'}</button>
+            <button type="button" id="acc-logout-btn" class="px-4 py-2.5 rounded-xl border border-rose-500/40 text-rose-600 dark:text-rose-400 font-bold text-xs">${isAr ? 'تسجيل خروج' : 'Sign Out'}</button>
+          </div>
+        </div>
+      `;
+      openModal(title, body);
+      setTimeout(() => {
+        document.getElementById('acc-reorder-btn')?.addEventListener('click', () => { closeModal(); triggerOneTapReorder(); });
+        document.getElementById('acc-logout-btn')?.addEventListener('click', () => { setCurrentCustomer(null); closeModal(); toast(isAr ? 'تم تسجيل الخروج' : 'Signed out', 'success'); render(); });
+      }, 20);
+      return;
+    }
+
+    const title = isAr ? 'تسجيل دخول العميل (مجاني)' : 'Free Customer Sign-In';
+    const body = `
+      <form id="cust-login-form" class="space-y-3 text-sm">
+        <p class="text-xs text-[var(--ink-muted)] leading-relaxed">${isAr ? 'سجّل اسمك ورقم موبايلك مجاناً عشان النظام يميزك كعميل قديم أو جديد، ويحفظ لك زر <strong>"اطلب نفس طلبي السابق"</strong> ونتائج <strong>عجلة الحظ</strong>.' : 'Sign in free with your name and phone so the site recognizes returning customers and unlocks 1-tap reorder.'}</p>
+        <div class="space-y-1">
+          <label class="text-xs font-bold">${isAr ? 'الاسم' : 'Name'} *</label>
+          <input id="cust-in-name" type="text" required maxlength="60" placeholder="${isAr ? 'مثال: أحمد محمد' : 'Your name'}" class="input-ui w-full p-2.5 rounded-xl">
+        </div>
+        <div class="space-y-1">
+          <label class="text-xs font-bold">${isAr ? 'رقم الموبايل' : 'Mobile Number'} *</label>
+          <input id="cust-in-phone" type="tel" required placeholder="01XXXXXXXXX" dir="ltr" class="input-ui w-full p-2.5 rounded-xl font-mono">
+        </div>
+        <button type="submit" class="w-full bg-amber-500 hover:bg-amber-600 text-[#1F1A17] py-2.5 rounded-xl font-extrabold text-sm">${isAr ? 'دخول مجاني الآن' : 'Sign In Free'}</button>
+      </form>
+    `;
+    openModal(title, body);
+    setTimeout(() => {
+      document.getElementById('cust-login-form')?.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const name = (document.getElementById('cust-in-name').value || '').trim();
+        const rawPhone = (document.getElementById('cust-in-phone').value || '').trim();
+        const digits = (typeof normalizeDigits === 'function' ? normalizeDigits(rawPhone) : rawPhone).replace(/[^0-9]/g, '');
+        if (!name || digits.length < 8) {
+          toast(isAr ? 'اكتب الاسم ورقم موبايل صحيح.' : 'Enter a valid name and phone number.', 'error');
+          return;
+        }
+        const custObj = { name, phone: digits, signedInAt: new Date().toISOString() };
+        setCurrentCustomer(custObj);
+        const past = getCustomerPastOrders(custObj);
+        const existingIdx = d.customerAccounts.findIndex(a => a.phone === digits);
+        const isOld = past.length > 0 || existingIdx >= 0;
+        if (existingIdx >= 0) {
+          d.customerAccounts[existingIdx] = { ...d.customerAccounts[existingIdx], name, lastLoginAt: new Date().toISOString() };
+        } else {
+          d.customerAccounts.unshift({ name, phone: digits, createdAt: new Date().toISOString(), lastLoginAt: new Date().toISOString() });
+        }
+        saveState();
+        closeModal();
+        toast(isOld ? (isAr ? `أهلاً بعودتك يا ${name} (عميل قديم)!` : `Welcome back, ${name}!`) : (isAr ? `أهلاً بيك لأول مرة يا ${name} (عميل جديد)!` : `Welcome, ${name}!`), 'success');
+        render();
+      });
+    }, 20);
+  }
+
+  function triggerOneTapReorder() {
+    const isAr = ui.lang === 'ar';
+    const cur = getCurrentCustomer();
+    const past = getCustomerPastOrders(cur);
+    if (!past.length) {
+      if (!cur) {
+        toast(isAr ? 'سجّل دخولك المجاني أولاً عشان نلاقي طلباتك السابقة.' : 'Please sign in first to find your past orders.', 'error');
+        openCustomerAccountModal();
+      } else {
+        toast(isAr ? 'ما فيش طلب سابق مسجل لحسابك لسه — جرّب تطلب من المنيو!' : 'No previous order found for your account yet.', 'error');
+      }
+      return;
+    }
+    const lastOrder = past[0];
+    const prods = db().products || [];
+    let addedCount = 0;
+    let missingCount = 0;
+    (lastOrder.items || []).forEach(it => {
+      const p = prods.find(x => (it.productId && x.id === it.productId) || (x.nameAr === it.name || x.name === it.name || x.nameEn === it.name));
+      if (!p || p.available === false) { missingCount++; return; }
+      const sizeName = it.sizeName || '';
+      const sizeExtra = Number(it.sizeExtra || 0);
+      const addonNames = Array.isArray(it.addonNames) ? it.addonNames : [];
+      const addonExtra = Number(it.addonExtra || 0);
+      const qty = Math.max(1, Number(it.qty || 1));
+      const key = `${p.id}|${sizeName}|${addonNames.join(',')}`;
+      const existing = state.cart.find(c => c.key === key);
+      if (existing) existing.qty += qty;
+      else state.cart.push({ key, productId: p.id, qty, sizeName, sizeExtra, addonNames, addonExtra });
+      addedCount += qty;
+    });
+    if (!addedCount) {
+      toast(isAr ? 'الأصناف في آخر طلب غير متاحة حالياً في المنيو.' : 'Items from your last order are currently unavailable.', 'error');
+      return;
+    }
+    saveState();
+    ui.role = 'customer';
+    ui.customerTab = 'cart';
+    toast(
+      missingCount
+        ? (isAr ? `تمت إضافة ${addedCount} صنف من آخر طلب (${missingCount} غير متاح حالياً).` : `Added ${addedCount} items (${missingCount} unavailable).`)
+        : (isAr ? `تمت إضافة نفس طلبك السابق (${addedCount} صنف) للسلة بدقة!` : `Exact last order (${addedCount} items) added to cart!`),
+      'success'
+    );
+    render();
+  }
+
+  // =========================================================================
+  // Spin the Wheel (Luxury Kallia Theme + Web Audio Exciting Sounds + Admin CRUD)
+  // =========================================================================
+  let wheelAudioCtx = null;
+  let wheelMuted = false;
+
+  function ensureWheelAudio() {
+    if (wheelMuted) return null;
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      if (!wheelAudioCtx) wheelAudioCtx = new AC();
+      if (wheelAudioCtx.state === 'suspended') wheelAudioCtx.resume();
+      return wheelAudioCtx;
+    } catch { return null; }
+  }
+
+  function playWheelTick(speedFactor) {
+    const ctx = ensureWheelAudio();
+    if (!ctx) return;
+    try {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(520 + Math.min(350, speedFactor * 260), ctx.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(180, ctx.currentTime + 0.045);
+      gain.gain.setValueAtTime(0.14, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.05);
+      osc.connect(gain); gain.connect(ctx.destination);
+      osc.start(); osc.stop(ctx.currentTime + 0.055);
+    } catch {}
+  }
+
+  function playWinFanfare(isLuck) {
+    const ctx = ensureWheelAudio();
+    if (!ctx) return;
+    try {
+      const notes = isLuck ? [330, 294] : [523.25, 659.25, 783.99, 1046.5];
+      notes.forEach((freq, i) => {
+        const t = ctx.currentTime + i * 0.11;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = isLuck ? 'sine' : 'triangle';
+        osc.frequency.setValueAtTime(freq, t);
+        gain.gain.setValueAtTime(0.16, t);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + 0.38);
+        osc.connect(gain); gain.connect(ctx.destination);
+        osc.start(t); osc.stop(t + 0.4);
+      });
+    } catch {}
+  }
+
+  function getWheelIdentity() {
+    const cur = getCurrentCustomer();
+    return cur && cur.phone ? 'phone:' + cur.phone : 'dev:' + (state.deviceCustomerKey || 'guest');
+  }
+
+  function getWheelCooldownRemainingMs() {
+    const d = ensurePhase2Data(db());
+    const cfg = d.wheelConfig || {};
+    const cdHours = Number(cfg.cooldownHours || 0);
+    if (cdHours <= 0) return 0;
+    const id = getWheelIdentity();
+    let latest = 0;
+    (d.wheelSpins || []).forEach(sp => {
+      if (sp && sp.actorId === id) {
+        const ts = Date.parse(sp.createdAt || '') || 0;
+        if (ts > latest) latest = ts;
+      }
+    });
+    const rem = (latest + cdHours * 3600 * 1000) - Date.now();
+    return rem > 0 ? rem : 0;
+  }
+
+  function pickWeightedPrizeIndex(prizes) {
+    const total = prizes.reduce((s, p) => s + Math.max(1, Number(p.weight || 1)), 0);
+    let r = Math.random() * total;
+    for (let i = 0; i < prizes.length; i++) {
+      r -= Math.max(1, Number(prizes[i].weight || 1));
+      if (r <= 0) return i;
+    }
+    return 0;
+  }
+
+  function drawKalliaWheel(canvas, prizes, angleRad) {
+    if (!canvas || !prizes.length) return;
+    const ctx = canvas.getContext('2d');
+    const size = canvas.width;
+    const cx = size / 2, cy = size / 2;
+    const rad = size / 2 - 14;
+    ctx.clearRect(0, 0, size, size);
+
+    const seg = (Math.PI * 2) / prizes.length;
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(angleRad);
+    prizes.forEach((p, i) => {
+      const a0 = i * seg;
+      const a1 = a0 + seg;
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.arc(0, 0, rad, a0, a1);
+      ctx.closePath();
+      ctx.fillStyle = p.color || (i % 2 === 0 ? '#9A4A1C' : '#2B1D14');
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = 'rgba(252,211,77,0.75)';
+      ctx.stroke();
+
+      ctx.save();
+      ctx.rotate(a0 + seg / 2);
+      ctx.textAlign = 'right';
+      ctx.fillStyle = '#FEF3C7';
+      ctx.font = 'bold 13px sans-serif';
+      const txt = String(p.label || '').slice(0, 20);
+      ctx.fillText(txt, rad - 14, 5);
+      ctx.restore();
+    });
+    ctx.restore();
+
+    // Outer decorative glowing bulbs
+    for (let b = 0; b < 16; b++) {
+      const ba = (b / 16) * Math.PI * 2;
+      const bx = cx + Math.cos(ba) * (rad + 7);
+      const by = cy + Math.sin(ba) * (rad + 7);
+      ctx.beginPath();
+      ctx.arc(bx, by, 3.2, 0, Math.PI * 2);
+      ctx.fillStyle = b % 2 === 0 ? '#FCD34D' : '#FEF3C7';
+      ctx.fill();
+    }
+
+    // Center golden emblem
+    ctx.beginPath();
+    ctx.arc(cx, cy, 24, 0, Math.PI * 2);
+    ctx.fillStyle = '#1E130D';
+    ctx.fill();
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = '#FCD34D';
+    ctx.stroke();
+    ctx.fillStyle = '#FCD34D';
+    ctx.font = 'bold 16px serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('K', cx, cy + 1);
+  }
+
+  function openWheelModal() {
+    const isAr = ui.lang === 'ar';
+    const d = ensurePhase2Data(db());
+    const cfg = d.wheelConfig || {};
+    const prizes = (cfg.prizes || []).filter(p => p && p.label);
+    const title = isAr ? 'عجلة الحظ — كاليا كافيه 🎡' : 'Kallia Cafe Spin & Win 🎡';
+
+    if (!cfg.enabled || !prizes.length) {
+      openModal(title, `<div class="p-4 text-center text-sm text-[var(--ink-muted)]">${isAr ? 'عجلة الحظ متوقفة مؤقتاً من الإدارة.' : 'Spin the Wheel is currently paused.'}</div>`);
+      return;
+    }
+    const remMs = getWheelCooldownRemainingMs();
+    const cdText = remMs > 0
+      ? (isAr ? `المحاولة القادمة بعد: <strong>${formatRemainingTime(remMs)}</strong>` : `Next spin in: <strong>${formatRemainingTime(remMs)}</strong>`)
+      : (isAr ? 'ليك لفة مجانية متاحة الآن!' : 'You have a free spin ready!');
+
+    const body = `
+      <div class="space-y-3 text-center">
+        <div class="flex items-center justify-between text-xs px-1">
+          <span class="text-[var(--ink-muted)]">${cdText}</span>
+          <button type="button" id="wheel-mute-btn" class="px-2.5 py-1 rounded-full border border-[var(--border)] font-bold">${wheelMuted ? '🔇 الصوت مقفول' : '🔊 الصوت شغال'}</button>
+        </div>
+        <div class="wheel-stage">
+          <div class="wheel-pointer" id="wheel-pointer"></div>
+          <canvas id="kallia-wheel-canvas" width="276" height="276"></canvas>
+        </div>
+        <div id="wheel-result" class="hidden rounded-2xl p-3 bg-amber-500/15 border border-amber-500/50 text-sm space-y-1.5"></div>
+        <button type="button" id="wheel-spin-btn" ${remMs > 0 ? 'disabled' : ''} class="w-full py-3 rounded-xl font-extrabold text-sm ${remMs > 0 ? 'bg-gray-400/40 text-[var(--ink-muted)] cursor-not-allowed' : 'bg-gradient-to-l from-amber-400 to-amber-600 hover:from-amber-300 hover:to-amber-500 text-[#1F1A17] shadow-lg'}">
+          ${remMs > 0 ? (isAr ? 'انتظر انتهاء المدة للّفة التالية' : 'Come back later') : (isAr ? 'لف العجلة الآن 🎡' : 'SPIN NOW 🎡')}
+        </button>
+      </div>
+    `;
+    openModal(title, body);
+
+    setTimeout(() => {
+      const canvas = document.getElementById('kallia-wheel-canvas');
+      const pointer = document.getElementById('wheel-pointer');
+      const spinBtn = document.getElementById('wheel-spin-btn');
+      const muteBtn = document.getElementById('wheel-mute-btn');
+      const resEl = document.getElementById('wheel-result');
+      let currentAngle = 0;
+      let spinning = false;
+      drawKalliaWheel(canvas, prizes, currentAngle);
+
+      if (muteBtn) {
+        muteBtn.addEventListener('click', () => {
+          wheelMuted = !wheelMuted;
+          muteBtn.textContent = wheelMuted ? '🔇 الصوت مقفول' : '🔊 الصوت شغال';
+        });
+      }
+
+      if (spinBtn && !spinBtn.disabled) {
+        spinBtn.addEventListener('click', () => {
+          if (spinning) return;
+          ensureWheelAudio();
+          spinning = true;
+          spinBtn.disabled = true;
+          const winnerIdx = pickWeightedPrizeIndex(prizes);
+          const seg = (Math.PI * 2) / prizes.length;
+          // Pointer is at top (-PI/2). Align center of winnerIdx to -PI/2.
+          const targetCenter = winnerIdx * seg + seg / 2;
+          const desiredFinalMod = ((-Math.PI / 2) - targetCenter + Math.PI * 10) % (Math.PI * 2);
+          const extraTurns = 6 + Math.floor(Math.random() * 3);
+          const startAngle = currentAngle;
+          const targetAngle = startAngle + extraTurns * Math.PI * 2 + ((desiredFinalMod - (startAngle % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2));
+          const duration = 4600;
+          const t0 = performance.now();
+          let lastSegIdx = -1;
+
+          const easeOutCubic = (t) => 1 - Math.pow(1 - t, 3);
+          const step = (now) => {
+            const p = Math.min(1, (now - t0) / duration);
+            currentAngle = startAngle + (targetAngle - startAngle) * easeOutCubic(p);
+            drawKalliaWheel(canvas, prizes, currentAngle);
+
+            const normA = ((-Math.PI / 2 - currentAngle) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2);
+            const curSegIdx = Math.floor(normA / seg);
+            if (curSegIdx !== lastSegIdx) {
+              lastSegIdx = curSegIdx;
+              playWheelTick(1 - p);
+              if (pointer) {
+                pointer.classList.add('tick');
+                setTimeout(() => pointer.classList.remove('tick'), 60);
+              }
+            }
+
+            if (p < 1) {
+              requestAnimationFrame(step);
+            } else {
+              spinning = false;
+              const prize = prizes[winnerIdx];
+              playWinFanfare(prize.type === 'luck');
+              const curCust = getCurrentCustomer();
+              d.wheelSpins.unshift({
+                id: 'sp-' + Date.now(),
+                actorId: getWheelIdentity(),
+                customerName: curCust ? curCust.name : 'زائر',
+                customerPhone: curCust ? curCust.phone : '',
+                prizeLabel: prize.label,
+                code: prize.code || '',
+                createdAt: new Date().toISOString()
+              });
+              // Auto-sync won coupon code into coupons table if not present
+              if (prize.code && (prize.type === 'percent' || prize.type === 'fixed')) {
+                const exists = (db().coupons || []).some(c => String(c.code || '').toUpperCase() === String(prize.code).toUpperCase());
+                if (!exists) {
+                  db().coupons.push({ id: 'cp-w-' + Date.now(), code: prize.code.toUpperCase(), type: prize.type, value: Number(prize.value || 10), minOrder: 0, active: true });
+                }
+              }
+              saveState();
+
+              if (resEl) {
+                resEl.classList.remove('hidden');
+                resEl.innerHTML = prize.type === 'luck'
+                  ? `<div class="font-extrabold">😅 ${escapeHtml(prize.label)}</div><div class="text-xs text-[var(--ink-muted)]">جرّب تاني بعد انتهاء المدة!</div>`
+                  : `<div class="font-extrabold text-amber-700 dark:text-amber-300">🎉 مبروك! كسبت: ${escapeHtml(prize.label)}</div>
+                     ${prize.code ? `<div class="flex items-center justify-center gap-2 pt-1"><span class="px-3 py-1 rounded-lg bg-[var(--surface)] border border-amber-500/40 font-mono font-extrabold text-xs">${escapeHtml(prize.code)}</span><button type="button" id="wheel-copy-code" class="px-3 py-1 rounded-lg bg-amber-500 text-[#1F1A17] text-xs font-extrabold">نسخ الكود</button></div>` : ''}`;
+                document.getElementById('wheel-copy-code')?.addEventListener('click', () => copyWithFallback(prize.code, 'تم نسخ كود الخصم!'));
+              }
+              spinBtn.textContent = isAr ? 'تم استخدام لفتك' : 'Spin used';
+            }
+          };
+          requestAnimationFrame(step);
+        });
+      }
+    }, 30);
+  }
+
+  function renderAdminWheel(box) {
+    const d = ensurePhase2Data(db());
+    const cfg = d.wheelConfig;
+    const prizes = cfg.prizes || [];
+    const spins = (d.wheelSpins || []).slice(0, 25);
+
+    box.innerHTML = `
+      <div class="space-y-4">
+        <div class="card p-4 sm:p-5 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-lg font-extrabold flex items-center gap-2"><i data-lucide="gift" class="w-5 h-5 text-amber-500"></i> إعدادات عجلة الحظ</h2>
+              <p class="text-xs text-[var(--ink-muted)]">تحكم كامل في الجوائز، الخصومات، الأكواد، والمدة المسموحة بين كل لفة والتانية.</p>
+            </div>
+            <label class="flex items-center gap-2 text-xs font-extrabold cursor-pointer">
+              <input id="wh-enabled" type="checkbox" class="w-4 h-4 accent-amber-500" ${cfg.enabled ? 'checked' : ''}>
+              تفعيل العجلة للعملاء
+            </label>
+          </div>
+
+          <div class="flex flex-wrap items-end gap-2 bg-[var(--surface-soft)] border border-[var(--border)] rounded-2xl p-3">
+            <div class="space-y-1">
+              <label class="text-xs font-bold">المدة المسموحة بين كل لفة (بالساعات)</label>
+              <input id="wh-cooldown" type="number" min="0" value="${Number(cfg.cooldownHours || 0)}" class="input-ui w-32 p-2 text-sm text-center">
+            </div>
+            <button type="button" id="wh-save-cfg" class="bg-amber-500 hover:bg-amber-600 text-[#1F1A17] px-4 py-2 rounded-xl font-extrabold text-xs">حفظ المدة والتفعيل</button>
+            <span class="text-[11px] text-[var(--ink-muted)]">(24 = يوم، 168 = أسبوع، 0 = بدون انتظار للاختبار)</span>
+          </div>
+
+          <form id="wh-add-prize-form" class="grid grid-cols-1 sm:grid-cols-6 gap-2 bg-[var(--surface-soft)] border border-[var(--border)] rounded-2xl p-3">
+            <input id="wp-label" type="text" required placeholder="اسم الجائزة (مثال: خصم 15%)" class="input-ui sm:col-span-2 p-2 text-xs">
+            <select id="wp-type" class="input-ui p-2 text-xs font-bold">
+              <option value="percent">نسبة %</option>
+              <option value="fixed">مبلغ ثابت</option>
+              <option value="gift">هدية</option>
+              <option value="luck">حظ أوفر</option>
+            </select>
+            <input id="wp-val" type="number" min="0" value="10" placeholder="القيمة" class="input-ui p-2 text-xs">
+            <input id="wp-code" type="text" placeholder="كود الكوبون" class="input-ui p-2 text-xs font-mono">
+            <button type="submit" class="bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-2 rounded-xl font-extrabold text-xs">+ إضافة جائزة</button>
+          </form>
+
+          <div class="space-y-2">
+            <div class="text-sm font-extrabold">الجوائز الحالية (${prizes.length})</div>
+            ${prizes.map(p => `
+              <div class="flex flex-wrap items-center justify-between gap-2 p-3 rounded-xl border border-[var(--border)] bg-[var(--surface-soft)] text-xs">
+                <div class="flex items-center gap-2">
+                  <span class="w-4 h-4 rounded-full border border-white/50" style="background:${escapeHtml(p.color || '#9A4A1C')}"></span>
+                  <span class="font-extrabold">${escapeHtml(p.label)}</span>
+                  ${p.code ? `<span class="font-mono px-2 py-0.5 rounded bg-[var(--surface)] border border-[var(--border)]">${escapeHtml(p.code)}</span>` : ''}
+                  <span class="text-[var(--ink-muted)]">الوزن: ${p.weight || 10}</span>
+                </div>
+                <button type="button" data-wp-del="${escapeHtml(p.id)}" class="px-2.5 py-1 rounded-lg border border-rose-500/40 text-rose-600 font-bold">حذف</button>
+              </div>
+            `).join('')}
+          </div>
+
+          <div class="space-y-2 pt-2">
+            <div class="text-sm font-extrabold">آخر الفائزين (${spins.length})</div>
+            ${spins.length ? spins.map(sp => `
+              <div class="flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-xl bg-[var(--surface-soft)] border border-[var(--border)] text-xs">
+                <span><strong>${escapeHtml(sp.customerName || 'زائر')}</strong> ${sp.customerPhone ? `(${escapeHtml(sp.customerPhone)})` : ''} — ${escapeHtml(sp.prizeLabel)}</span>
+                <span class="text-[var(--ink-muted)]">${sp.createdAt ? new Date(sp.createdAt).toLocaleString('ar-EG') : ''}</span>
+              </div>
+            `).join('') : `<div class="text-xs text-[var(--ink-muted)]">لا توجد لفات مسجلة بعد.</div>`}
+          </div>
+        </div>
+      </div>
+    `;
+
+    document.getElementById('wh-save-cfg')?.addEventListener('click', () => {
+      cfg.enabled = !!document.getElementById('wh-enabled').checked;
+      cfg.cooldownHours = Math.max(0, Number(document.getElementById('wh-cooldown').value || 0));
+      saveState();
+      toast('تم حفظ إعدادات عجلة الحظ!', 'success');
+    });
+
+    document.getElementById('wh-add-prize-form')?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const palette = ['#9A4A1C', '#2B1D14', '#B45309', '#5C3A21', '#7C2D12', '#3F2718'];
+      const label = (document.getElementById('wp-label').value || '').trim();
+      if (!label) return;
+      cfg.prizes.push({
+        id: 'wp-' + Date.now(),
+        label,
+        type: document.getElementById('wp-type').value || 'percent',
+        value: Math.max(0, Number(document.getElementById('wp-val').value || 0)),
+        code: (document.getElementById('wp-code').value || '').trim().toUpperCase(),
+        weight: 15,
+        color: palette[cfg.prizes.length % palette.length]
+      });
+      saveState();
+      toast('تمت إضافة الجائزة للعجلة!', 'success');
+      renderAdminWheel(box);
+    });
+
+    box.querySelectorAll('[data-wp-del]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const id = btn.getAttribute('data-wp-del');
+        cfg.prizes = cfg.prizes.filter(x => x.id !== id);
+        saveState();
+        toast('تم حذف الجائزة', 'success');
+        renderAdminWheel(box);
+      });
+    });
+    if (window.lucide) window.lucide.createIcons();
+  }
+
+  document.addEventListener('click', (e) => {
+    const t = e.target;
+    if (!t || !t.closest) return;
+    if (t.closest('#open-wheel-btn')) { openWheelModal(); return; }
+    if (t.closest('#open-account-btn')) { openCustomerAccountModal(); return; }
+    if (t.closest('#one-tap-reorder-btn')) { triggerOneTapReorder(); return; }
+  });
 
   // Global Listeners
   document.getElementById('brand-home-btn').addEventListener('click', () => { ui.role = 'customer'; ui.customerTab = 'home'; render(); });
