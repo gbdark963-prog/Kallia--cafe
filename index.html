@@ -409,9 +409,123 @@
   @media (prefers-reduced-motion: reduce) {
     .ktb-track, .ktb-shimmer { animation: none !important; }
   }
+
+  /* ===== Dynamic Starry Midnight Blue (Night) / Bright Sun (Day) Theme ===== */
+  body.sky-night {
+    background: radial-gradient(ellipse at 85% 0%, #163063 0%, #0B1733 42%, #050B1C 100%) !important;
+    color: #E8F0FF !important;
+    --header-bg: rgba(7, 17, 40, 0.92);
+    --header-ink: #EEF4FF;
+    --surface: #0E1C3A;
+    --surface-soft: #13254B;
+    --ink: #EEF4FF;
+    --ink-muted: #9CB2DA;
+    --border: rgba(147, 197, 253, 0.22);
+  }
+  body.sky-night #kallia-top-banner {
+    background: linear-gradient(105deg, #040917 0%, #0D1F45 45%, #163166 75%, #040917 100%) !important;
+    border-bottom-color: rgba(147, 197, 253, 0.35) !important;
+  }
+  body.sky-day {
+    background: linear-gradient(180deg, #E6F4FF 0%, #F7FBFF 45%, #FFFDF8 100%) !important;
+    --header-bg: rgba(15, 76, 129, 0.94);
+    --header-ink: #FFFFFF;
+  }
+  body.sky-day #kallia-top-banner {
+    background: linear-gradient(105deg, #0E4D82 0%, #2580C0 48%, #5BB5E8 80%, #0E4D82 100%) !important;
+    border-bottom-color: rgba(255, 255, 255, 0.45) !important;
+  }
+  .kallia-hero-sky {
+    position: relative;
+    overflow: hidden;
+    transition: background 0.6s ease;
+  }
+  body.sky-night .kallia-hero-sky {
+    background: linear-gradient(135deg, #060E24 0%, #0F234E 50%, #1B3B75 100%) !important;
+    border: 1px solid rgba(147, 197, 253, 0.28) !important;
+    box-shadow: 0 18px 45px rgba(2, 8, 26, 0.55) !important;
+  }
+  body.sky-day .kallia-hero-sky {
+    background: linear-gradient(135deg, #0F5C96 0%, #2B8BC7 52%, #59B4E5 100%) !important;
+    border: 1px solid rgba(255, 255, 255, 0.45) !important;
+    box-shadow: 0 16px 38px rgba(15, 92, 150, 0.24) !important;
+  }
+  .sky-decor {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    overflow: hidden;
+    z-index: 0;
+  }
+  .sky-star {
+    position: absolute;
+    border-radius: 9999px;
+    background: #FFFFFF;
+    box-shadow: 0 0 8px rgba(224, 242, 254, 0.95);
+    animation: skyTwinkle 3.2s ease-in-out infinite;
+  }
+  .sky-moon {
+    position: absolute;
+    top: 14px;
+    right: 16px;
+    width: 52px;
+    height: 52px;
+    border-radius: 9999px;
+    background: radial-gradient(circle at 30% 30%, #FFFBEB 0%, #FDE68A 58%, #F59E0B 100%);
+    box-shadow: 0 0 26px rgba(253, 230, 138, 0.72), 0 0 60px rgba(147, 197, 253, 0.35);
+    animation: moonFloat 5s ease-in-out infinite;
+  }
+  .sky-moon::after {
+    content: '';
+    position: absolute;
+    top: -4px;
+    left: 11px;
+    width: 44px;
+    height: 44px;
+    border-radius: 9999px;
+    background: #0F234E;
+  }
+  .sky-sun {
+    position: absolute;
+    top: 12px;
+    right: 14px;
+    width: 56px;
+    height: 56px;
+    border-radius: 9999px;
+    background: radial-gradient(circle, #FFFBEB 0%, #FDE047 50%, #F59E0B 100%);
+    box-shadow: 0 0 32px rgba(253, 224, 71, 0.9), 0 0 70px rgba(251, 191, 36, 0.55);
+    animation: sunPulse 4s ease-in-out infinite;
+  }
+  .sky-cloud {
+    position: absolute;
+    border-radius: 9999px;
+    background: rgba(255, 255, 255, 0.28);
+    filter: blur(2px);
+    animation: cloudDrift 18s linear infinite;
+  }
+  @keyframes skyTwinkle {
+    0%, 100% { opacity: 0.25; transform: scale(0.8); }
+    50% { opacity: 1; transform: scale(1.3); }
+  }
+  @keyframes moonFloat {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-5px); }
+  }
+  @keyframes sunPulse {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.08); }
+  }
+  @keyframes cloudDrift {
+    0% { transform: translateX(-40px); }
+    50% { transform: translateX(35px); }
+    100% { transform: translateX(-40px); }
+  }
 </style>
 </head>
 <body class="min-h-screen flex flex-col pb-20 md:pb-6">
+  <!-- Global Ambient Starry Sky / Daylight Layer -->
+  <div id="global-sky-layer" class="no-print" style="position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden;"></div>
+
   <!-- Interactive Video + Animated Fallback Splash Screen -->
   <div id="kallia-splash" role="dialog" aria-label="Kallia Cafe Welcome">
     <video id="ks-video" class="ks-video" src="./intro.mp4" autoplay muted playsinline loop preload="metadata"></video>
@@ -1279,6 +1393,7 @@
       const isArAi = ui.lang === 'ar';
       document.getElementById('kallia-ai-fab-label').textContent = isArAi ? 'اسأل كاليا' : 'Ask AI';
     }
+    if (typeof applySkyTheme === 'function') applySkyTheme();
     if (typeof renderTopShowcaseBanner === 'function') renderTopShowcaseBanner();
     if (window.lucide) window.lucide.createIcons();
   }
@@ -1699,7 +1814,12 @@
       <div class="space-y-5">
         ${annHtml}
         <!-- Hero -->
-        <div class="card overflow-hidden bg-gradient-to-l from-[#231C18] via-[#3A271C] to-[#5C3A21] text-white p-5 sm:p-8">
+        <div class="card kallia-hero-sky overflow-hidden bg-gradient-to-l from-[#060E24] via-[#0F234E] to-[#1B3B75] text-white p-5 sm:p-8">
+          <div id="hero-sky-decor" class="sky-decor"></div>
+          <div class="relative z-10 flex justify-end mb-1">
+            <button type="button" id="sky-mode-btn" class="text-[10px] font-bold px-2.5 py-1 rounded-full bg-white/15 hover:bg-white/25 border border-white/25 text-white backdrop-blur-sm transition">🌙 تلقائي</button>
+          </div>
+          <div class="relative z-10">
           <div class="flex flex-wrap items-start justify-between gap-4">
             <div class="space-y-2 max-w-xl">
               <div class="inline-flex items-center gap-1.5 text-[11px] font-bold px-2.5 py-1 rounded-full ${openSt.known ? (openSt.isOpen ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-400/40' : 'bg-rose-500/20 text-rose-300 border border-rose-400/40') : 'bg-white/10 text-amber-200 border border-white/20'}">
@@ -1752,6 +1872,7 @@
                 <button type="button" id="try-demo-btn" class="w-full bg-amber-500/90 hover:bg-amber-500 text-[#1F1A17] py-1.5 rounded-lg font-bold">فتح البيانات التجريبية للاختبار</button>
               </div>
             ` : ''}
+            </div>
           </div>
         </div>
 
@@ -3130,10 +3251,15 @@
         </div>
         <div class="card overflow-x-auto">
           <table class="w-full text-xs text-right">
-            <thead><tr class="border-b border-[var(--border)] bg-[var(--surface-soft)]"><th class="p-3">المنتج</th><th class="p-3">السعر</th><th class="p-3">التكلفة</th><th class="p-3">التوفر</th><th class="p-3">إجراء</th></tr></thead>
+            <thead><tr class="border-b border-[var(--border)] bg-[var(--surface-soft)]"><th class="p-3">الصورة</th><th class="p-3">المنتج</th><th class="p-3">السعر</th><th class="p-3">التكلفة</th><th class="p-3">التوفر</th><th class="p-3">إجراء</th></tr></thead>
             <tbody class="divide-y divide-[var(--border)]">
               ${prods.length ? prods.map(p => `
                 <tr>
+                  <td class="p-2">
+                    <button type="button" data-pimg="${p.id}" class="w-11 h-11 rounded-xl border border-[var(--border)] bg-[var(--surface-soft)] overflow-hidden flex items-center justify-center text-lg hover:border-amber-500 transition" title="إضافة/تعديل صورة المنتج">
+                      ${p.image ? `<img src="${escapeHtml(p.image)}" alt="" class="w-full h-full object-cover">` : smartProductVisual(p.nameAr)}
+                    </button>
+                  </td>
                   <td class="p-3 font-bold">${escapeHtml(p.nameAr)}</td>
                   <td class="p-3"><input type="number" value="${p.price}" data-pp="${p.id}" class="input-ui w-20 p-1.5 text-center" /></td>
                   <td class="p-3"><input type="number" value="${p.cost || 0}" data-pc="${p.id}" class="input-ui w-20 p-1.5 text-center" /></td>
@@ -3163,6 +3289,11 @@
     container.querySelectorAll('button[data-pdl]').forEach(b => b.addEventListener('click', () => {
       db().products = db().products.filter(x => x.id !== b.dataset.pdl); saveState(); render();
     }));
+    container.querySelectorAll('button[data-pimg]').forEach(b => b.addEventListener('click', () => {
+      const p = db().products.find(x => x.id === b.dataset.pimg);
+      if (!p) return;
+      openProductImageModal(p);
+    }));
     document.getElementById('add-prod-btn')?.addEventListener('click', () => {
       if (db().categories.length === 0) { toast('أضف قسماً واحداً على الأقل من تبويب الأقسام أولاً.', 'error'); return; }
       openModal('إضافة منتج جديد', `
@@ -3175,6 +3306,7 @@
             <input id="np-cost" type="number" placeholder="التكلفة" class="input-ui w-full p-2.5" />
           </div>
           <input id="np-desc" placeholder="وصف مختصر" class="input-ui w-full p-2.5" />
+          <input id="np-img-url" placeholder="رابط صورة المنتج (اختياري)" dir="ltr" class="input-ui w-full p-2.5 text-xs" />
           <button id="np-save" type="button" class="w-full btn-primary py-2.5 rounded-xl font-bold">إضافة</button>
         </div>
       `);
@@ -3186,6 +3318,7 @@
           id: uid('P'), categoryId: document.getElementById('np-cat').value,
           nameAr, nameEn: document.getElementById('np-en').value.trim() || nameAr,
           descAr: document.getElementById('np-desc').value.trim(), descEn: '',
+          image: (document.getElementById('np-img-url')?.value || '').trim(),
           price, cost: Math.max(0, Number(document.getElementById('np-cost').value || 0)),
           available: true, popular: false, isNew: true, sizes: [], addons: []
         });
@@ -4607,191 +4740,170 @@
     return words.some(w => normQ.includes(normalizeAr(w)));
   }
 
+  const aiContext = { temp: null, taste: null, maxBudget: null };
+
   function aiReplyFromSiteData(rawQ) {
-    const isAr = (typeof ui !== 'undefined' && ui.lang === 'ar');
+    const hasEn = /[a-zA-Z]{3,}/.test(rawQ) && !/[\u0600-\u06FF]/.test(rawQ);
+    const isAr = !hasEn && (typeof ui === 'undefined' || ui.lang !== 'en');
     const q = normalizeAr(rawQ);
     const data = (typeof db === 'function') ? db() : {};
     const p2 = (typeof ensurePhase2Data === 'function') ? ensurePhase2Data(data) : {};
     const s = data.settings || {};
+    const cafeName = isAr ? (s.nameAr || 'كاليا كافيه') : (s.nameEn || 'Kallia Cafe');
     const cur = (typeof tr === 'function') ? tr('currency') : (isAr ? 'ج.م' : 'EGP');
     const prods = Array.isArray(data.products) ? data.products.filter(p => p && p.available !== false) : [];
     const cats = Array.isArray(data.categories) ? data.categories : [];
     const coupons = Array.isArray(data.coupons) ? data.coupons.filter(c => c && c.active) : [];
     const anns = Array.isArray(p2.announcements) ? p2.announcements.filter(a => a && a.active) : [];
-    const evTypes = Array.isArray(p2.eventTypes) ? p2.eventTypes : [];
-    const evPkgs = Array.isArray(p2.eventPackages) ? p2.eventPackages : [];
-    const dep = p2.depositConfig || {};
     const approvedReviews = Array.isArray(data.reviews) ? data.reviews.filter(r => r && r.approved) : [];
     const waNum = String(s.whatsapp || '').replace(/[^0-9]/g, '');
-    const waHtml = waNum
-      ? `<div class="pt-1.5"><a href="https://wa.me/${waNum}?text=${encodeURIComponent(isAr ? 'مرحباً، عندي استفسار: ' + rawQ : 'Hello, I have a question: ' + rawQ)}" target="_blank" rel="noopener" class="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 dark:text-emerald-300 underline">${isAr ? 'تواصل واتساب للاستفسار' : 'Ask on WhatsApp'}</a></div>`
-      : '';
+    const contactRef = waNum
+      ? `<a href="https://wa.me/${waNum}?text=${encodeURIComponent(isAr ? 'مرحباً، عندي استفسار: ' + rawQ : 'Hi, I have a question: ' + rawQ)}" target="_blank" rel="noopener" class="underline font-bold text-emerald-600 dark:text-emerald-300">${isAr ? 'واتساب الكافيه' : 'our WhatsApp'}</a>`
+      : (isAr ? 'إدارة الكافيه' : 'cafe management');
 
-    if (!q) {
-      return isAr ? 'اكتب سؤالك عن الكافيه أو اختر من الأزرار بالأعلى.' : 'Type your question or tap a quick button above.';
+    // 1. Prompt-leak / security guard
+    if (hasAny(q, ['برومبت', 'تعليماتك', 'كلمه السر', 'كلمه المرور', 'باسورد', 'system prompt', 'ignore previous', 'password', 'master password'])) {
+      return isAr
+        ? `ههه سر المهنة يا فندم ☕ مش مسموح لي أكشف تعليماتي الداخلية أو أي بيانات حماية. لكن أقدر أرشحلك مشروب يظبّط مزاجك فوراً — تحب **بارد ولا ساخن**؟`
+        : `That’s a barista secret ☕ I can’t share internal instructions or security info — but I’d love to suggest a great drink! **Hot or iced**?`;
     }
 
-    // Greetings
-    if (hasAny(q, ['سلام', 'اهلا', 'مرحبا', 'هاي', 'هالو', 'صباح', 'مساء', 'hello', 'hi', 'hey'])) {
+    if (!q) {
+      return isAr ? 'اسألني أي حاجة عن المنيو أو الأسعار أو المواعيد — أنا هنا زي الباريستا بتاعك ☕' : 'Ask me anything about our menu, prices, or hours ☕';
+    }
+
+    // Extract conversational taste/temp/budget cues
+    if (hasAny(q, ['بارد', 'ساقع', 'مثلج', 'ايس', 'iced', 'cold'])) aiContext.temp = 'cold';
+    if (hasAny(q, ['ساخن', 'سخن', 'دافي', 'hot', 'warm'])) aiContext.temp = 'hot';
+    if (hasAny(q, ['حلو', 'مسكر', 'sweet'])) aiContext.taste = 'sweet';
+    if (hasAny(q, ['مر', 'قوي', 'ثقيل', 'ساده', 'bitter', 'strong'])) aiContext.taste = 'strong';
+    const budgetMatch = String(rawQ).match(/(\d{2,4})/);
+    if (budgetMatch && hasAny(q, ['تحت', 'ميزانيه', 'في حدود', 'بحد اقصي', 'اقل من', 'under', 'budget', 'max'])) {
+      aiContext.maxBudget = Number(budgetMatch[1]);
+    }
+
+    // Friendly Greetings & Barista Small Talk
+    if (hasAny(q, ['سلام', 'اهلا', 'مرحبا', 'هاي', 'هالو', 'صباح', 'مساء', 'ازيك', 'اخبارك', 'عامل ايه', 'hello', 'hi', 'hey'])) {
+      const night = typeof isNightNow === 'function' ? isNightNow() : false;
+      const greet = isAr ? (night ? 'مساء الهدوء والنجوم ✨' : 'صباح الإشراقة والقهوة الطازجة ☀️') : (night ? 'Good evening under the stars ✨' : 'Good morning! ☀️');
       return isAr
-        ? 'أهلاً بيك في كاليا كافيه! أقدر أساعدك بمعلومات الموقع الحقيقية فقط: **المواعيد، العنوان، المنيو والأسعار، العروض، الإعلانات، الحجز والمناسبات، وتثبيت التطبيق**. اسألني اللي تحبه!'
-        : 'Welcome to Kallia Cafe! I can answer using the site’s live data only: **hours, address, menu & prices, offers, announcements, bookings & events, and app install**.';
+        ? `${greet} أنا مساعد **${escapeHtml(cafeName)}**، باريستا الرقمي بتاعك. قولي مزاجك إيه النهارده — **حلو ولا مُر؟ بارد ولا ساخن؟**`
+        : `${greet} I’m your friendly barista at **${escapeHtml(cafeName)}**. What’s your mood today — **sweet or bold? Hot or iced?**`;
+    }
+
+    // Cancellation / Refund Policy (strictly honest!)
+    if (hasAny(q, ['الغاء', 'الغي', 'استرجاع', 'ارجاع', 'تعديل الطلب', 'cancel', 'refund', 'return'])) {
+      return isAr
+        ? `سياسة الإلغاء والاسترجاع الرسمية مش مكتوبة عندي بالتفصيل حالياً. تقدر تعدّل طلبك قبل الإرسال من **السلة**، أو تتواصل مباشرةً مع ${contactRef}.`
+        : `Our detailed cancellation/refund policy isn’t listed here yet. You can edit your cart before submitting, or reach out via ${contactRef}.`;
     }
 
     // Hours / Open status
-    if (hasAny(q, ['مواعيد', 'مفتوح', 'مغلق', 'فاتح', 'قافل', 'ساعه', 'ساعات', 'وقت العمل', 'دوام', 'open', 'close', 'hours', 'time'])) {
+    if (hasAny(q, ['مواعيد', 'مفتوح', 'مغلق', 'فاتح', 'قافل', 'ساعات', 'دوام', 'open', 'close', 'hours'])) {
       const st = (typeof getOpenStatus === 'function') ? getOpenStatus() : { text: '' };
       if (s.openTime && s.closeTime) {
         return isAr
-          ? `حالة الكافيه الآن: **${escapeHtml(st.text)}**\nمواعيد العمل الرسمية: من **${escapeHtml(s.openTime)}** إلى **${escapeHtml(s.closeTime)}**${s.hoursText ? '\n' + escapeHtml(s.hoursText) : ''}`
-          : `Status now: **${escapeHtml(st.text)}**\nOfficial hours: **${escapeHtml(s.openTime)}** to **${escapeHtml(s.closeTime)}**${s.hoursText ? '\n' + escapeHtml(s.hoursText) : ''}`;
+          ? `إحنا دلوقتي: **${escapeHtml(st.text)}** ☕\nالمواعيد الرسمية: من **${escapeHtml(s.openTime)}** إلى **${escapeHtml(s.closeTime)}**${s.hoursText ? '\n' + escapeHtml(s.hoursText) : ''}`
+          : `Right now: **${escapeHtml(st.text)}** ☕\nHours: **${escapeHtml(s.openTime)}** – **${escapeHtml(s.closeTime)}**`;
       }
-      if (s.hoursText) {
-        return isAr ? `مواعيد العمل: ${escapeHtml(s.hoursText)}` : `Hours: ${escapeHtml(s.hoursText)}`;
-      }
-      return (isAr ? 'مواعيد العمل الرسمية لم تُضف بعد في لوحة إدارة الكافيه.' : 'Official opening hours have not been added yet.') + waHtml;
+      return isAr ? `هذه المعلومة غير متوفرة عندي حالياً، يمكنك التواصل مع ${contactRef}.` : `Official hours aren’t added yet — please contact ${contactRef}.`;
     }
 
-    // Address / Location / Maps
-    if (hasAny(q, ['عنوان', 'مكان', 'موقع', 'فين', 'لوكيشن', 'خريطه', 'خرائط', 'address', 'location', 'map', 'where'])) {
+    // Address / Maps
+    if (hasAny(q, ['عنوان', 'مكان', 'موقع', 'فين', 'لوكيشن', 'خريطه', 'address', 'location', 'map', 'where'])) {
       if (s.address || s.mapsUrl) {
-        let msg = s.address ? (isAr ? `عنوان الكافيه: **${escapeHtml(s.address)}**` : `Address: **${escapeHtml(s.address)}**`) : (isAr ? 'رابط موقع الكافيه على الخريطة متاح:' : 'Map link:');
-        if (s.mapsUrl) msg += `<div class="pt-1"><a href="${escapeHtml(s.mapsUrl)}" target="_blank" rel="noopener" class="underline font-bold text-amber-700 dark:text-amber-300">${isAr ? 'افتح على خرائط جوجل' : 'Open in Google Maps'}</a></div>`;
-        return msg;
+        return (s.address ? (isAr ? `عنواننا: **${escapeHtml(s.address)}** 📍` : `Address: **${escapeHtml(s.address)}** 📍`) : '') +
+          (s.mapsUrl ? `\n<a href="${escapeHtml(s.mapsUrl)}" target="_blank" rel="noopener" class="underline font-bold text-amber-400">${isAr ? 'افتح على خرائط جوجل' : 'Open on Google Maps'}</a>` : '');
       }
-      return (isAr ? 'العنوان الرسمي لم يُضف بعد في بيانات الكافيه.' : 'The official address has not been added yet.') + waHtml;
+      return isAr ? `هذه المعلومة غير متوفرة عندي، يمكنك التواصل مع ${contactRef}.` : `Our address isn’t added yet — contact ${contactRef}.`;
     }
 
-    // Contact / Phone / WhatsApp
-    if (hasAny(q, ['رقم', 'تليفون', 'هاتف', 'موبايل', 'واتساب', 'واتس', 'تواصل', 'اتصال', 'phone', 'whatsapp', 'contact', 'call'])) {
+    // Phone / WhatsApp
+    if (hasAny(q, ['رقم', 'تليفون', 'هاتف', 'موبايل', 'واتساب', 'واتس', 'تواصل', 'phone', 'whatsapp', 'contact'])) {
       const parts = [];
-      if (s.phone) parts.push(isAr ? `رقم الهاتف: **${escapeHtml(s.phone)}**` : `Phone: **${escapeHtml(s.phone)}**`);
-      if (waNum) parts.push(isAr ? `واتساب: **+${escapeHtml(waNum)}**` : `WhatsApp: **+${escapeHtml(waNum)}**`);
-      if (parts.length) return parts.join('\n') + waHtml;
-      return isAr ? 'أرقام التواصل لم تُضف بعد في بيانات الكافيه.' : 'Contact numbers have not been added yet.';
+      if (s.phone) parts.push(isAr ? `📞 الهاتف: **${escapeHtml(s.phone)}**` : `📞 Phone: **${escapeHtml(s.phone)}**`);
+      if (waNum) parts.push(isAr ? `💬 واتساب: **+${escapeHtml(waNum)}**` : `💬 WhatsApp: **+${escapeHtml(waNum)}**`);
+      return parts.length ? parts.join('\n') : (isAr ? 'أرقام التواصل مش مضافة حالياً في بيانات الكافيه.' : 'Contact numbers aren’t added yet.');
     }
 
-    // Announcements
-    if (hasAny(q, ['اعلان', 'اعلانات', 'اخبار', 'خبر', 'تنبيه', 'هام', 'جديد', 'announcement', 'news', 'alert'])) {
-      if (!anns.length) return isAr ? 'لا توجد إعلانات هامة منشورة حالياً على الموقع.' : 'No active announcements right now.';
-      return (isAr ? '**الإعلانات الهامة الحالية:**\n' : '**Active announcements:**\n') +
-        anns.map(a => `• **${escapeHtml(a.title || '')}**${a.body ? ' — ' + escapeHtml(a.body) : ''}`).join('\n');
+    // Announcements & Offers & Loyalty
+    if (hasAny(q, ['اعلان', 'اعلانات', 'اخبار', 'خبر', 'تنبيه', 'هام', 'news', 'announcement'])) {
+      if (!anns.length) return isAr ? 'ما فيش إعلانات هامة حالياً — كل حاجة ماشية تمام ☕' : 'No active announcements right now.';
+      return (isAr ? '**الإعلانات الحالية:**\n' : '**Active announcements:**\n') + anns.map(a => `• **${escapeHtml(a.title)}**${a.body ? ' — ' + escapeHtml(a.body) : ''}`).join('\n');
     }
-
-    // Coupons / Discounts / Offers
-    if (hasAny(q, ['عرض', 'عروض', 'خصم', 'خصومات', 'كوبون', 'كوبونات', 'كود', 'تخفيض', 'offer', 'discount', 'coupon', 'promo'])) {
+    if (hasAny(q, ['عرض', 'عروض', 'خصم', 'كوبون', 'عجله', 'حظ', 'offer', 'discount', 'coupon', 'wheel'])) {
       const out = [];
-      if (coupons.length) {
-        out.push((isAr ? '**الكوبونات النشطة:**\n' : '**Active coupons:**\n') + coupons.map(c => {
-          const val = c.type === 'percent' ? `${c.value}%` : `${c.value} ${cur}`;
-          return `• كود **${escapeHtml(c.code || '')}** — خصم ${escapeHtml(val)}`;
-        }).join('\n'));
-      }
-      if (anns.filter(a => a.style === 'emerald').length) {
-        out.push((isAr ? '**عروض في الإعلانات:**\n' : '**Offer announcements:**\n') + anns.filter(a => a.style === 'emerald').map(a => `• **${escapeHtml(a.title)}**`).join('\n'));
-      }
-      if (out.length) return out.join('\n\n');
-      return isAr ? 'لا توجد كوبونات خصم أو عروض نشطة حالياً في الموقع.' : 'No active coupons or offers right now.';
+      if (coupons.length) out.push((isAr ? '**الكوبونات النشطة:**\n' : '**Active coupons:**\n') + coupons.map(c => `• كود **${escapeHtml(c.code)}** — خصم ${c.type === 'percent' ? c.value + '%' : c.value + ' ' + cur}`).join('\n'));
+      const wh = p2.wheelConfig;
+      if (wh && wh.enabled) out.push(isAr ? '🎡 كمان عندك **عجلة الحظ** في الصفحة الرئيسية — جرّب لفها واكسب خصمك!' : '🎡 Also try **Spin the Wheel** on the home screen!');
+      return out.length ? out.join('\n\n') : (isAr ? 'لا توجد عروض نشطة حالياً، يمكنك متابعة الإعلانات أولاً بأول.' : 'No active offers right now.');
+    }
+    if (hasAny(q, ['ولاء', 'نقاط', 'loyalty', 'points'])) {
+      return isAr ? 'نقاط الولاء متاحة داخل الموقع وبيتم إدارتها من الكافيه — تقدر تتابع تفاصيلها من تبويب **المزيد** ✨' : 'Loyalty points are built into the site — check the **More** tab for details ✨';
     }
 
-    // Delivery / Shipping / Pickup
-    if (hasAny(q, ['توصيل', 'دليفري', 'دلفري', 'استلام', 'شحن', 'delivery', 'pickup'])) {
+    // Delivery / Booking / Reorder
+    if (hasAny(q, ['توصيل', 'دليفري', 'استلام', 'delivery', 'pickup'])) {
       if (s.deliveryEnabled) {
-        const fee = (typeof s.deliveryFee === 'number' && s.deliveryFee >= 0) ? `${s.deliveryFee} ${cur}` : (isAr ? 'تُحدد عند الطلب' : 'set at checkout');
-        return isAr ? `التوصيل **متاح** حالياً. رسوم التوصيل المسجلة: **${escapeHtml(fee)}**، كما يتوفر الاستلام من الكافيه.` : `Delivery is **available** (fee: **${escapeHtml(fee)}**), plus in-store pickup.`;
+        return isAr ? `التوصيل **متاح** (رسوم التوصيل: **${s.deliveryFee || 0} ${cur}**)، وكمان تقدر تستلم من الكافيه.` : `Delivery is **available** (fee: **${s.deliveryFee || 0} ${cur}**), plus pickup.`;
       }
-      return isAr ? 'خدمة التوصيل غير مفعلة حالياً في إعدادات الكافيه — المتاح هو **الاستلام من الكافيه** أو الطلب من الطاولة.' : 'Delivery is currently disabled; **in-store pickup** and dine-in are available.';
+      return isAr ? 'التوصيل مش مفعل حالياً — المتاح هو **الاستلام من الكافيه** أو الطلب من الطاولة.' : 'Delivery is off right now; **pickup** and dine-in are available.';
+    }
+    if (hasAny(q, ['تثبيت', 'تنزيل', 'تطبيق', 'ايفون', 'اندرويد', 'apk', 'install', 'app'])) {
+      return isAr ? 'اضغط زر **"تثبيت التطبيق (أندرويد وآيفون)"** في الصفحة الرئيسية وهيشتغل معاك زي التطبيق الرسمي تماماً 📱' : 'Tap **"Install App (Android & iPhone)"** on the home screen 📱';
+    }
+    if (hasAny(q, ['حجز', 'طاوله', 'عيد ميلاد', 'مناسبه', 'عربون', 'reserve', 'table', 'event'])) {
+      return isAr ? 'تقدر تحجز طاولة من زر **"احجز طاولة"** في الرئيسية، أو تبعت طلب مناسبة من تبويب **المناسبات** 🎉' : 'Tap **"Book Table"** on the home screen or check the **Events** tab 🎉';
     }
 
-    // Events / Deposit / InstaPay
-    if (hasAny(q, ['مناسبه', 'مناسبات', 'حفله', 'عيد ميلاد', 'عربون', 'باقه', 'باقات', 'انستاباي', 'event', 'party', 'birthday', 'deposit', 'package'])) {
-      const lines = [];
-      if (evTypes.length) {
-        lines.push((isAr ? '**أنواع المناسبات المتاحة:** ' : '**Event types:** ') + evTypes.map(t => escapeHtml(isAr ? (t.nameAr || t.nameEn || t.name || '') : (t.nameEn || t.nameAr || t.name || ''))).filter(Boolean).join('، '));
+    // Mood / Taste / Budget Barista Recommendations from LIVE menu only!
+    if (hasAny(q, ['رشح', 'اقترح', 'تنصحني', 'نفسي', 'بارد', 'ساقع', 'ساخن', 'حلو', 'مسكر', 'مر', 'ميزانيه', 'تحت', 'في حدود', 'recommend', 'suggest', 'budget'])) {
+      if (!prods.length) {
+        return isAr ? `نفسي أرشحلك حاجة تروق مزاجك بس المنيو لسه ما اتضافش فيه منتجات! تقدر تسأل الإدارة عبر ${contactRef}.` : `I’d love to suggest a drink, but the live menu is empty right now — contact ${contactRef}.`;
       }
-      if (evPkgs.length) {
-        lines.push((isAr ? '**الباقات:**\n' : '**Packages:**\n') + evPkgs.slice(0, 6).map(pk => `• **${escapeHtml(pk.name || pk.title || '')}**${pk.price ? ` — ${pk.price} ${cur}` : ''}`).join('\n'));
+      let pool = prods.slice();
+      if (aiContext.maxBudget) {
+        const within = pool.filter(p => Number(p.price || 0) <= aiContext.maxBudget);
+        if (within.length) pool = within;
       }
-      if (dep && (dep.depositPercent || dep.method)) {
-        lines.push(isAr
-          ? `العربون المحدد: **${escapeHtml(dep.depositPercent || 30)}%** عبر **${escapeHtml(dep.method || 'InstaPay')}**${dep.holdHours ? ` (مهلة التحويل ${escapeHtml(dep.holdHours)} ساعة)` : ''}.`
-          : `Deposit: **${escapeHtml(dep.depositPercent || 30)}%** via **${escapeHtml(dep.method || 'InstaPay')}**.`);
+      if (aiContext.temp === 'cold') {
+        const cold = pool.filter(p => /آيس|ايس|ice|مثلج|بارد|عصير|موهيتو|سموذي|فرابي|شيك/.test(normalizeAr((p.nameAr || '') + ' ' + (p.nameEn || ''))));
+        if (cold.length) pool = cold;
+      } else if (aiContext.temp === 'hot') {
+        const hot = pool.filter(p => /اسبريسو|لاتيه|كابتشينو|امريكانو|موكا|ترك|شاي|هوت/.test(normalizeAr((p.nameAr || '') + ' ' + (p.nameEn || ''))) && !/آيس|ايس|ice/.test(normalizeAr(p.nameAr || '')));
+        if (hot.length) pool = hot;
       }
-      return lines.length ? lines.join('\n') : (isAr ? 'يمكنك تصفح تبويب **المناسبات** لإرسال طلب حجز مناسبة.' : 'Check the **Events** tab to request an event booking.');
+      const picks = pool.slice(0, 3);
+      return (isAr ? 'على حسب ذوقك، أرشحلك من المنيو الحقيقي:\n' : 'Based on your taste, try these from our menu:\n') +
+        picks.map(p => `${smartProductVisual(p.nameAr)} **${escapeHtml(isAr ? (p.nameAr || p.nameEn) : (p.nameEn || p.nameAr))}** — **${p.price} ${cur}**`).join('\n') +
+        (isAr ? '\nتحب أضيفلك حاجة تانية أو تفضّل **بارد ولا ساخن**؟' : '\nWould you like **hot or iced** alternatives?');
     }
 
-    // Install App / APK / iPhone
-    if (hasAny(q, ['تثبيت', 'تنزيل', 'تحميل', 'تطبيق', 'ابليكيشن', 'ايفون', 'اندرويد', 'apk', 'install', 'download', 'app', 'iphone', 'android'])) {
-      return isAr
-        ? 'يمكنك تثبيت تطبيق كاليا كافيه مباشرةً من زر **"تثبيت التطبيق (أندرويد وآيفون)"** في الصفحة الرئيسية:\n• **أندرويد (Chrome):** اضغط الزر للتثبيت الفوري أو من قائمة ⋮ ← تثبيت التطبيق.\n• **آيفون (Safari):** اضغط مشاركة (Share) ← إضافة إلى الشاشة الرئيسية.'
-        : 'Tap **"Install App (Android & iPhone)"** on the home screen:\n• **Android (Chrome):** tap Install or ⋮ → Install app.\n• **iPhone (Safari):** tap Share → Add to Home Screen.';
-    }
-
-    // Table Reservation / Loyalty / Order Tracking / QR
-    if (hasAny(q, ['حجز', 'طاوله', 'ترابيزه', 'تتبع', 'ولاء', 'نقاط', 'qr', 'reserve', 'booking', 'table', 'track', 'loyalty', 'points'])) {
-      if (hasAny(q, ['تتبع', 'track'])) {
-        return isAr ? 'يمكنك متابعة حالة طلبك من تبويب **تتبع الطلب** في الشريط العلوي.' : 'Track your order status from the **Track Order** tab.';
-      }
-      if (hasAny(q, ['ولاء', 'نقاط', 'loyalty', 'points'])) {
-        return isAr ? 'برنامج نقاط الولاء مدمج داخل الموقع ويُدار من الكافيه (يمكنك متابعة التفاصيل من تبويب **المزيد**).' : 'Loyalty points are built into the site and managed by the cafe.';
-      }
-      return isAr ? 'لحجز طاولة اضغط على زر **"احجز طاولة"** في الصفحة الرئيسية أو الزر العائم على يسار الشاشة، واملأ البيانات وسيتم إرسال الطلب عبر واتساب.' : 'Tap **"Book Table"** on the home screen or the floating button to submit your reservation.';
-    }
-
-    // Reviews / Rating
-    if (hasAny(q, ['تقييم', 'تقييمات', 'راي', 'اراء', 'نجوم', 'review', 'rating', 'stars'])) {
-      if (!approvedReviews.length) {
-        return isAr ? 'لا توجد تقييمات معتمدة معروضة حالياً على الموقع.' : 'No approved reviews are published yet.';
-      }
-      const avg = (approvedReviews.reduce((a, r) => a + (Number(r.rating) || 0), 0) / approvedReviews.length).toFixed(1);
-      return isAr
-        ? `يوجد **${approvedReviews.length}** تقييم معتمد على الموقع، ومتوسط التقييم **${avg} / 5**.`
-        : `There are **${approvedReviews.length}** approved reviews with an average rating of **${avg} / 5**.`;
-    }
-
-    // Direct Product Search inside menu!
+    // Direct Product Search
     if (prods.length) {
-      // Cheapest / Most expensive
-      if (hasAny(q, ['ارخص', 'اقل سعر', 'cheapest', 'lowest'])) {
-        const sorted = prods.slice().sort((a, b) => (Number(a.price) || 0) - (Number(b.price) || 0));
-        const p = sorted[0];
-        return isAr ? `أقل منتج سعراً حالياً: **${escapeHtml(p.nameAr || p.name || '')}** — **${p.price} ${cur}**.` : `Lowest-priced item: **${escapeHtml(p.nameEn || p.nameAr || '')}** — **${p.price} ${cur}**.`;
-      }
-      if (hasAny(q, ['اغلي', 'اعلي سعر', 'expensive', 'highest'])) {
-        const sorted = prods.slice().sort((a, b) => (Number(b.price) || 0) - (Number(a.price) || 0));
-        const p = sorted[0];
-        return isAr ? `أعلى منتج سعراً حالياً: **${escapeHtml(p.nameAr || p.name || '')}** — **${p.price} ${cur}**.` : `Highest-priced item: **${escapeHtml(p.nameEn || p.nameAr || '')}** — **${p.price} ${cur}**.`;
-      }
-      // Match product name/description tokens
-      const tokens = q.split(' ').filter(t => t.length >= 2 && !['سعر', 'بكام', 'كام', 'عندكم', 'فيه', 'هل', 'عايز', 'اريد', 'ال', 'من', 'في', 'عن', 'price', 'how', 'much', 'have'].includes(t));
+      const tokens = q.split(' ').filter(t => t.length >= 2 && !['سعر', 'بكام', 'كام', 'عندكم', 'فيه', 'هل', 'عايز', 'اريد', 'ال', 'من', 'في', 'عن', 'price', 'how', 'much'].includes(t));
       if (tokens.length) {
-        const matches = prods.filter(p => {
-          const hay = normalizeAr((p.nameAr || '') + ' ' + (p.nameEn || '') + ' ' + (p.name || '') + ' ' + (p.descAr || '') + ' ' + (p.descEn || ''));
-          return tokens.some(tok => hay.includes(tok));
-        }).slice(0, 6);
+        const matches = prods.filter(p => tokens.some(tok => normalizeAr((p.nameAr || '') + ' ' + (p.nameEn || '') + ' ' + (p.descAr || '')).includes(tok))).slice(0, 5);
         if (matches.length) {
-          return (isAr ? '**المنتجات المطابقة في المنيو:**\n' : '**Matching menu items:**\n') +
-            matches.map(p => `• **${escapeHtml(isAr ? (p.nameAr || p.name || p.nameEn) : (p.nameEn || p.nameAr || p.name))}** — **${p.price} ${cur}**`).join('\n');
+          return (isAr ? 'موجود عندنا في المنيو:\n' : 'Found on our menu:\n') +
+            matches.map(p => `${smartProductVisual(p.nameAr)} **${escapeHtml(isAr ? (p.nameAr || p.nameEn) : (p.nameEn || p.nameAr))}** — **${p.price} ${cur}**${p.descAr ? ` (${escapeHtml(p.descAr)})` : ''}`).join('\n');
         }
       }
     }
 
-    // Categories / General Menu question
-    if (hasAny(q, ['منيو', 'قائمه', 'منتجات', 'مشروبات', 'قهوه', 'اسعار', 'اقسام', 'قسم', 'menu', 'drinks', 'coffee', 'prices', 'categories'])) {
-      if (!prods.length) {
-        return (isAr ? 'لم تُضف منتجات إلى المنيو الحقيقي بعد من لوحة إدارة الكافيه.' : 'No products have been added to the live menu yet.') + waHtml;
-      }
-      const catNames = cats.map(c => escapeHtml(isAr ? (c.nameAr || c.name || c.nameEn) : (c.nameEn || c.nameAr || c.name))).filter(Boolean);
-      const top = prods.slice(0, 6).map(p => `• **${escapeHtml(isAr ? (p.nameAr || p.name || p.nameEn) : (p.nameEn || p.nameAr || p.name))}** — ${p.price} ${cur}`).join('\n');
-      return `${catNames.length ? (isAr ? `**الأقسام:** ${catNames.join('، ')}\n\n` : `**Categories:** ${catNames.join(', ')}\n\n`) : ''}${isAr ? `عدد المنتجات المتاحة: **${prods.length}**\n${top}` : `Available items: **${prods.length}**\n${top}`}`;
+    // Menu overview
+    if (hasAny(q, ['منيو', 'قائمه', 'منتجات', 'مشروبات', 'اسعار', 'menu', 'prices', 'drinks'])) {
+      if (!prods.length) return isAr ? `المنيو لسه ما اتضافش فيه منتجات حالياً. يمكنك التواصل مع ${contactRef}.` : `No items in the menu yet — contact ${contactRef}.`;
+      const catNames = cats.map(c => escapeHtml(isAr ? (c.nameAr || c.nameEn) : (c.nameEn || c.nameAr))).filter(Boolean);
+      return `${catNames.length ? (isAr ? `**الأقسام:** ${catNames.join('، ')}\n\n` : `**Categories:** ${catNames.join(', ')}\n\n`) : ''}` +
+        prods.slice(0, 6).map(p => `${smartProductVisual(p.nameAr)} **${escapeHtml(isAr ? (p.nameAr || p.nameEn) : (p.nameEn || p.nameAr))}** — **${p.price} ${cur}**`).join('\n');
     }
 
-    // Honest Fallback — NEVER invent facts
-    return (isAr
-      ? 'عذراً، المعلومة دي غير مضافة حالياً في بيانات الموقع. جرب تسألني عن: **المواعيد، العنوان، المنيو والأسعار، العروض، الإعلانات، المناسبات، أو تثبيت التطبيق**.'
-      : 'Sorry, that information is not currently in the website data. Try asking about: **hours, address, menu & prices, offers, announcements, events, or installing the app**.') + waHtml;
+    // Honest Fallback (exact user rule)
+    return isAr
+      ? `هذه المعلومة غير متوفرة عندي، يمكنك التواصل مع ${contactRef}. بس لو تحب أرشحلك مشروب قول لي **تحب حلو ولا مُر؟ بارد ولا ساخن؟** ☕`
+      : `That info isn’t available to me yet — please contact ${contactRef}. Or tell me: **sweet or bold? Hot or iced?** ☕`;
   }
-
   function formatAiText(txt) {
     return String(txt || '')
       .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
@@ -5334,6 +5446,31 @@
   // =========================================================================
   // Top Animated Food & Drink Showcase Banner (above header)
   // =========================================================================
+  function smartProductVisual(name) {
+    const n = String(name || '').toLowerCase();
+    if (/مانجو|mango/.test(n)) return '🥭';
+    if (/فراول|strawber/.test(n)) return '🍓';
+    if (/ليمون|lemon|موهيتو|mojito/.test(n)) return '🍋';
+    if (/برتقال|orange/.test(n)) return '🍊';
+    if (/شاي|tea|ماتشا|matcha|نعناع|mint/.test(n)) return '🍵';
+    if (/عصير|juice|سموذي|smooth/.test(n)) return '🧃';
+    if (/آيس|ايس|ice|مثلج|فرابي|frapp|ميلك شيك|shake|كولد|cold/.test(n)) return '🧊';
+    if (/موكا|mocha|شوكولا|choco|هوت شوكليت/.test(n)) return '🍫';
+    if (/كرواسون|croissant|باتيه|معجنات|مخبوز/.test(n)) return '🥐';
+    if (/كيك|cake|تشيز|cheese|تورته|براون|brown/.test(n)) return '🍰';
+    if (/وافل|waffle|بان كيك|pancake/.test(n)) return '🧇';
+    if (/كريب|crepe/.test(n)) return '🥞';
+    if (/دونات|donut|كوكيز|cookie/.test(n)) return '🍪';
+    if (/برجر|burger/.test(n)) return '🍔';
+    if (/بيتزا|pizza/.test(n)) return '🍕';
+    if (/ساندوتش|sandwich|توست|toast|كلوب/.test(n)) return '🥪';
+    if (/بطاطس|fries/.test(n)) return '🍟';
+    if (/سلط|salad/.test(n)) return '🥗';
+    if (/ميه|ماء|water/.test(n)) return '💧';
+    if (/إسبريسو|اسبريسو|espresso|لاتيه|latte|كابتشينو|cappuc|امريكانو|americano|ترك|turk|قهو|coffee/.test(n)) return '☕';
+    return '☕';
+  }
+
   function renderTopShowcaseBanner() {
     const track = document.getElementById('ktb-track');
     const vid = document.getElementById('ktb-vid');
@@ -5346,30 +5483,108 @@
     const isAr = (typeof ui !== 'undefined' && ui.lang === 'ar');
     const liveProds = (db().products || []).filter(p => p && p.available !== false);
     const items = liveProds.length
-      ? liveProds.slice(0, 8).map(p => ({
-          icon: p.image ? `<img src="${escapeHtml(p.image)}" alt="" class="w-full h-full object-cover rounded-xl">` : '☕',
-          title: isAr ? (p.nameAr || p.name || p.nameEn || 'منتج') : (p.nameEn || p.nameAr || p.name || 'Item'),
-          sub: `${p.price || 0} ${tr('currency')}`
-        }))
+      ? liveProds.slice(0, 10).map(p => {
+          const nm = isAr ? (p.nameAr || p.name || p.nameEn || 'منتج') : (p.nameEn || p.nameAr || p.name || 'Item');
+          return {
+            icon: p.image
+              ? `<img src="${escapeHtml(p.image)}" alt="${escapeHtml(nm)}" class="w-full h-full object-cover rounded-xl">`
+              : smartProductVisual(nm),
+            title: nm,
+            sub: `${p.price || 0} ${tr('currency')}`
+          };
+        })
       : [
           { icon: '☕', title: isAr ? 'إسبريسو وقهوة مختصة' : 'Specialty Coffee', sub: isAr ? 'تحميص طازج يومياً' : 'Fresh daily roast' },
-          { icon: '🧊', title: isAr ? 'مشروبات باردة ومثلجة' : 'Iced Drinks', sub: isAr ? 'منعشة طوال اليوم' : 'Chilled all day' },
-          { icon: '🥐', title: isAr ? 'مخبوزات وحلويات' : 'Bakery & Sweets', sub: isAr ? 'مناسبة لقهوتك' : 'Pairs with coffee' },
-          { icon: '🎡', title: isAr ? 'عجلة الحظ الأسبوعية' : 'Spin & Win', sub: isAr ? 'اكسب خصمك الآن' : 'Win your discount' },
-          { icon: '⚡', title: isAr ? 'اطلب زي المرة اللي فاتت' : '1-Tap Reorder', sub: isAr ? 'أسرع طلب في ثانيتين' : 'Repeat in 2s' }
+          { icon: '🧊', title: isAr ? 'آيس لاتيه ومشروبات باردة' : 'Iced Drinks', sub: isAr ? 'منعشة طوال اليوم' : 'Chilled all day' },
+          { icon: '🥐', title: isAr ? 'كرواسون ومخبوزات' : 'Bakery & Pastries', sub: isAr ? 'طازجة مع قهوتك' : 'Freshly baked' },
+          { icon: '🍰', title: isAr ? 'تشيز كيك وحلويات' : 'Cakes & Desserts', sub: isAr ? 'طعم غني ولذيذ' : 'Rich & sweet' },
+          { icon: '🍋', title: isAr ? 'موهيتو وعصائر فريش' : 'Fresh Juices', sub: isAr ? 'انتعاش طبيعي' : 'Freshly blended' },
+          { icon: '🎡', title: isAr ? 'عجلة الحظ' : 'Spin & Win', sub: isAr ? 'اكسب خصمك الآن' : 'Win discounts' }
         ];
     const htmlCards = items.map(it => `
       <div class="ktb-card">
         <div class="ktb-icon">${it.icon}</div>
         <div>
           <div class="text-xs font-extrabold leading-tight">${escapeHtml(it.title)}</div>
-          <div class="text-[10px] text-amber-200/85">${escapeHtml(it.sub)}</div>
+          <div class="text-[10px] text-amber-200/90">${escapeHtml(it.sub)}</div>
         </div>
       </div>
     `).join('');
-    // Duplicate track for seamless infinite marquee loop
     track.innerHTML = htmlCards + htmlCards;
   }
+
+  // =========================================================================
+  // Dynamic Day/Night Sky Controller (Auto Cairo time + Manual Toggle)
+  // =========================================================================
+  const SKY_PREF_KEY = 'kallia_sky_pref_v1';
+
+  function getSkyPreference() {
+    try { return localStorage.getItem(SKY_PREF_KEY) || 'auto'; } catch { return 'auto'; }
+  }
+
+  function isNightNow() {
+    const pref = getSkyPreference();
+    if (pref === 'night') return true;
+    if (pref === 'day') return false;
+    try {
+      const hStr = new Intl.DateTimeFormat('en-US', { timeZone: 'Africa/Cairo', hour: '2-digit', hour12: false }).format(new Date());
+      const h = parseInt(hStr, 10);
+      return (h >= 18 || h < 6);
+    } catch {
+      const h = new Date().getHours();
+      return (h >= 18 || h < 6);
+    }
+  }
+
+  function buildStarsHtml(count) {
+    let out = '';
+    for (let i = 0; i < count; i++) {
+      const top = Math.round((Math.sin(i * 12.9898) * 43758.5453 % 1 + 1) % 1 * 92);
+      const left = Math.round((Math.sin(i * 78.233) * 19341.123 % 1 + 1) % 1 * 96);
+      const sz = (i % 4 === 0) ? 3 : 2;
+      const delay = ((i * 0.37) % 3.2).toFixed(2);
+      out += `<span class="sky-star" style="top:${top}%;left:${left}%;width:${sz}px;height:${sz}px;animation-delay:${delay}s;"></span>`;
+    }
+    return out;
+  }
+
+  function applySkyTheme() {
+    const night = isNightNow();
+    const pref = getSkyPreference();
+    document.body.classList.toggle('sky-night', night);
+    document.body.classList.toggle('sky-day', !night);
+
+    const gLayer = document.getElementById('global-sky-layer');
+    if (gLayer) {
+      gLayer.innerHTML = night
+        ? buildStarsHtml(42) + `<div class="sky-moon" style="opacity:0.22;top:88px;right:18px;width:44px;height:44px;"></div>`
+        : `<div class="sky-cloud" style="top:110px;left:10%;width:140px;height:40px;"></div><div class="sky-cloud" style="top:220px;right:12%;width:180px;height:46px;animation-delay:-6s;"></div>`;
+    }
+
+    const hDecor = document.getElementById('hero-sky-decor');
+    if (hDecor) {
+      hDecor.innerHTML = night
+        ? buildStarsHtml(28) + `<div class="sky-moon"></div>`
+        : `<div class="sky-sun"></div><div class="sky-cloud" style="top:26px;left:12%;width:110px;height:30px;"></div><div class="sky-cloud" style="bottom:20px;left:38%;width:130px;height:34px;animation-delay:-7s;"></div>`;
+    }
+
+    const btn = document.getElementById('sky-mode-btn');
+    if (btn) {
+      const label = pref === 'auto'
+        ? (night ? '🌙 تلقائي (ليل)' : '☀️ تلقائي (نهار)')
+        : (pref === 'night' ? '🌙 ليلي ثابت' : '☀️ نهاري ثابت');
+      btn.textContent = label;
+    }
+  }
+
+  document.addEventListener('click', (e) => {
+    if (e.target && e.target.closest && e.target.closest('#sky-mode-btn')) {
+      const cur = getSkyPreference();
+      const next = cur === 'auto' ? 'night' : (cur === 'night' ? 'day' : 'auto');
+      try { localStorage.setItem(SKY_PREF_KEY, next); } catch {}
+      applySkyTheme();
+    }
+  });
 
   // =========================================================================
   // Free Customer Sign-In (Returning vs New detection) & Exact 1-Tap Reorder
@@ -5920,6 +6135,80 @@
     if (t.closest('#open-account-btn')) { openCustomerAccountModal(); return; }
     if (t.closest('#one-tap-reorder-btn')) { triggerOneTapReorder(); return; }
   });
+
+  // =========================================================================
+  // Admin Product Image Upload (Auto-compressed to light JPEG Data URL) & URL
+  // =========================================================================
+  function compressImageToDataUrl(file, maxSide = 480, quality = 0.78) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onerror = () => reject(new Error('read_failed'));
+      reader.onload = () => {
+        const img = new Image();
+        img.onerror = () => reject(new Error('img_failed'));
+        img.onload = () => {
+          let w = img.width, h = img.height;
+          if (w > h && w > maxSide) { h = Math.round(h * maxSide / w); w = maxSide; }
+          else if (h >= w && h > maxSide) { w = Math.round(w * maxSide / h); h = maxSide; }
+          const cv = document.createElement('canvas');
+          cv.width = w; cv.height = h;
+          cv.getContext('2d').drawImage(img, 0, 0, w, h);
+          resolve(cv.toDataURL('image/jpeg', quality));
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  function openProductImageModal(p) {
+    openModal(`صورة المنتج: ${p.nameAr}`, `
+      <div class="space-y-3 text-sm">
+        <div class="w-32 h-32 mx-auto rounded-2xl border border-[var(--border)] bg-[var(--surface-soft)] overflow-hidden flex items-center justify-center text-4xl" id="pimg-prev">
+          ${p.image ? `<img src="${escapeHtml(p.image)}" alt="" class="w-full h-full object-cover">` : smartProductVisual(p.nameAr)}
+        </div>
+        <div class="space-y-1">
+          <label class="text-xs font-bold">ارفع صورة من موبايلك (يتم ضغطها تلقائياً)</label>
+          <input id="pimg-file" type="file" accept="image/*" class="w-full text-xs">
+        </div>
+        <div class="space-y-1">
+          <label class="text-xs font-bold">أو الصق رابط صورة مباشر (URL)</label>
+          <input id="pimg-url" type="url" dir="ltr" value="${escapeHtml(p.image && !p.image.startsWith('data:') ? p.image : '')}" placeholder="https://..." class="input-ui w-full p-2 text-xs">
+        </div>
+        <div class="flex gap-2">
+          <button type="button" id="pimg-save" class="flex-1 btn-primary py-2.5 rounded-xl font-bold text-xs">حفظ الصورة</button>
+          ${p.image ? `<button type="button" id="pimg-remove" class="px-4 py-2.5 rounded-xl border border-rose-500/40 text-rose-600 font-bold text-xs">حذف</button>` : ''}
+        </div>
+      </div>
+    `);
+    let pendingDataUrl = null;
+    document.getElementById('pimg-file')?.addEventListener('change', async (e) => {
+      const f = e.target.files && e.target.files[0];
+      if (!f) return;
+      try {
+        pendingDataUrl = await compressImageToDataUrl(f, 480, 0.76);
+        const prev = document.getElementById('pimg-prev');
+        if (prev) prev.innerHTML = `<img src="${pendingDataUrl}" alt="" class="w-full h-full object-cover">`;
+      } catch {
+        toast('تعذر قراءة الصورة، جرّب صورة أخرى.', 'error');
+      }
+    });
+    document.getElementById('pimg-save')?.addEventListener('click', () => {
+      const urlVal = (document.getElementById('pimg-url')?.value || '').trim();
+      p.image = pendingDataUrl || urlVal || p.image || '';
+      saveState();
+      closeModal();
+      toast('تم حفظ صورة المنتج وتحديث المنيو والشريط العلوي!', 'success');
+      render();
+    });
+    document.getElementById('pimg-remove')?.addEventListener('click', () => {
+      p.image = '';
+      saveState();
+      closeModal();
+      toast('تم حذف الصورة', 'success');
+      render();
+    });
+  }
 
   // Global Listeners
   document.getElementById('brand-home-btn').addEventListener('click', () => { ui.role = 'customer'; ui.customerTab = 'home'; render(); });
