@@ -901,6 +901,7 @@
     document.getElementById('modal-title').textContent = title;
     document.getElementById('modal-body').innerHTML = html;
     document.getElementById('modal-backdrop').classList.remove('hidden');
+    if (typeof updateInstallBtn === 'function') updateInstallBtn();
     if (window.lucide) window.lucide.createIcons();
   }
 
@@ -1293,6 +1294,12 @@
               <div class="flex flex-wrap gap-2.5 pt-2">
                 <button type="button" id="hero-order-btn" class="bg-amber-500 hover:bg-amber-600 text-[#1F1A17] px-5 py-2.5 rounded-xl font-extrabold text-sm transition">${tr('orderNow')}</button>
                 <button type="button" id="hero-book-btn" class="bg-white/15 hover:bg-white/25 border border-white/25 text-white px-5 py-2.5 rounded-xl font-bold text-sm transition">${tr('bookTable')}</button>
+              </div>
+              <div class="pt-1 ${typeof isStandaloneApp === 'function' && isStandaloneApp() ? 'hidden' : ''}" id="install-app-wrap">
+                <button type="button" id="install-app-btn" class="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/60 text-amber-100 px-4 py-2.5 rounded-xl font-bold text-xs sm:text-sm transition">
+                  <i data-lucide="download" class="w-4 h-4 text-amber-300 shrink-0"></i>
+                  <span id="install-app-label">${ui.lang === 'ar' ? 'تثبيت التطبيق على موبايلك (أندرويد وآيفون)' : 'Install App on Your Phone (Android & iPhone)'}</span>
+                </button>
               </div>
             </div>
             ${state.envMode === 'live' && db().products.length === 0 ? `
@@ -3605,6 +3612,81 @@
     }
     if (window.lucide) window.lucide.createIcons();
   }
+
+
+  // =========================================================================
+  // Install App Button (Android 1-tap PWA + iPhone/iPad Safari guide)
+  // =========================================================================
+  let deferredInstallPrompt = null;
+  const isStandaloneApp = () =>
+    window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+  const isIosDevice = () =>
+    /iphone|ipad|ipod/i.test(navigator.userAgent || '') && !window.MSStream;
+
+  function updateInstallBtn() {
+    const wrap = document.getElementById('install-app-wrap');
+    const btn = document.getElementById('install-app-btn');
+    const lbl = document.getElementById('install-app-label');
+    if (!btn) return;
+    if (isStandaloneApp()) {
+      if (wrap) wrap.classList.add('hidden');
+      btn.classList.add('hidden');
+      return;
+    }
+    if (wrap) wrap.classList.remove('hidden');
+    btn.classList.remove('hidden');
+    if (lbl) lbl.textContent = (typeof ui !== 'undefined' && ui.lang === 'en')
+      ? 'Install App on Your Phone (Android & iPhone)'
+      : 'تثبيت التطبيق على موبايلك (أندرويد وآيفون)';
+  }
+
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    deferredInstallPrompt = e;
+    updateInstallBtn();
+  });
+
+  window.addEventListener('appinstalled', () => {
+    deferredInstallPrompt = null;
+    updateInstallBtn();
+    if (typeof toast === 'function') toast(ui.lang === 'ar' ? 'تم تثبيت تطبيق كاليا كافيه!' : 'Kallia Cafe installed!', 'success');
+  });
+
+  function showInstallGuideModal() {
+    const isAr = ui.lang === 'ar';
+    const ios = isIosDevice();
+    const title = isAr ? 'تثبيت تطبيق كاليا كافيه' : 'Install Kallia Cafe App';
+    const body = ios
+      ? `<div class="space-y-3 text-sm leading-relaxed">
+          <p class="font-bold text-amber-700 dark:text-amber-400">${isAr ? 'خطوات التثبيت على آيفون (Safari):' : 'How to install on iPhone (Safari):'}</p>
+          <div class="rounded-xl bg-[var(--surface-soft)] border border-[var(--border)] p-3"><strong>1.</strong> ${isAr ? 'اضغط على أيقونة <strong>المشاركة (Share)</strong> المربع الذي يخرج منه سهم أسفل الشاشة.' : 'Tap the <strong>Share</strong> icon at the bottom of Safari.'}</div>
+          <div class="rounded-xl bg-[var(--surface-soft)] border border-[var(--border)] p-3"><strong>2.</strong> ${isAr ? 'انزل واختر <strong>إضافة إلى الشاشة الرئيسية (Add to Home Screen)</strong>.' : 'Scroll down and tap <strong>Add to Home Screen</strong>.'}</div>
+          <div class="rounded-xl bg-[var(--surface-soft)] border border-[var(--border)] p-3"><strong>3.</strong> ${isAr ? 'اضغط <strong>إضافة (Add)</strong> — وهيظهر تطبيق كاليا كافيه بالأيقونة الذهبية على شاشتك!' : 'Tap <strong>Add</strong> — Kallia Cafe will appear on your home screen!'}</div>
+        </div>`
+      : `<div class="space-y-3 text-sm leading-relaxed">
+          <p class="font-bold text-amber-700 dark:text-amber-400">${isAr ? 'خطوات التثبيت على أندرويد (Chrome):' : 'How to install on Android (Chrome):'}</p>
+          <div class="rounded-xl bg-[var(--surface-soft)] border border-[var(--border)] p-3"><strong>1.</strong> ${isAr ? 'اضغط على الـ <strong>3 نقط (⋮)</strong> في أعلى متصفح Chrome.' : 'Tap the <strong>3 dots (⋮)</strong> menu in Chrome.'}</div>
+          <div class="rounded-xl bg-[var(--surface-soft)] border border-[var(--border)] p-3"><strong>2.</strong> ${isAr ? 'اختر <strong>تثبيت التطبيق</strong> أو <strong>الإضافة إلى الشاشة الرئيسية</strong>.' : 'Tap <strong>Install app</strong> or <strong>Add to Home screen</strong>.'}</div>
+          <div class="rounded-xl bg-[var(--surface-soft)] border border-[var(--border)] p-3"><strong>3.</strong> ${isAr ? 'اضغط <strong>تثبيت</strong> وهيظهر التطبيق مباشرة على شاشة موبايلك.' : 'Tap <strong>Install</strong> to add the app to your phone.'}</div>
+        </div>`;
+    if (typeof openModal === 'function') openModal(title, body);
+  }
+
+  document.addEventListener('DOMContentLoaded', updateInstallBtn);
+  document.addEventListener('click', async (e) => {
+    const target = e.target && e.target.closest ? e.target.closest('#install-app-btn') : null;
+    if (!target) return;
+    if (deferredInstallPrompt) {
+      deferredInstallPrompt.prompt();
+      try {
+        const choice = await deferredInstallPrompt.userChoice;
+        if (choice && choice.outcome === 'accepted') deferredInstallPrompt = null;
+      } catch {}
+      updateInstallBtn();
+    } else {
+      showInstallGuideModal();
+    }
+  });
 
   // Global Listeners
   document.getElementById('brand-home-btn').addEventListener('click', () => { ui.role = 'customer'; ui.customerTab = 'home'; render(); });
