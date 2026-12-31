@@ -7313,14 +7313,6 @@ ${typeof buildCustomerTopSignaturesHtml === 'function' ? buildCustomerTopSignatu
     document.getElementById('notif-list').innerHTML = `<div class="p-4 text-center text-[var(--ink-muted)]">${tr('noNotifs')}</div>`;
   });
 
-  render();
-  pullStateFromCloud(true);
-  if (cloudPollTimer) clearInterval(cloudPollTimer);
-  cloudPollTimer = setInterval(() => {
-    if (document.visibilityState === 'visible') pullStateFromCloud(false);
-  }, 10000);
-})();
-
   // =========================================================================
   // SIGNATURE DRINK LAB («اصنع توقيعك — مشروب باسمك في كالي») v3-p21
   // =========================================================================
@@ -7670,6 +7662,15 @@ ${typeof buildCustomerTopSignaturesHtml === 'function' ? buildCustomerTopSignatu
     const shBtn = e.target.closest('[data-sig-share]');
     if (shBtn) { e.preventDefault(); shareSignatureMix(shBtn.dataset.sigShare); return; }
   });
+
+
+  render();
+  pullStateFromCloud(true);
+  if (cloudPollTimer) clearInterval(cloudPollTimer);
+  cloudPollTimer = setInterval(() => {
+    if (document.visibilityState === 'visible') pullStateFromCloud(false);
+  }, 10000);
+})();
 
 </script>
 </body>
