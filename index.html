@@ -6692,6 +6692,37 @@ ${typeof buildCustomerTopSignaturesHtml === 'function' ? buildCustomerTopSignatu
     });
   }
 
+  function dataUrlToBlob(dataUrl) {
+    const parts = dataUrl.split(',');
+    const mime = (parts[0].match(/:(.*?);/) || [])[1] || 'image/jpeg';
+    const bstr = atob(parts[1]);
+    let n = bstr.length;
+    const u8 = new Uint8Array(n);
+    while (n--) u8[n] = bstr.charCodeAt(n);
+    return new Blob([u8], { type: mime });
+  }
+
+  async function uploadImageToSupabaseStorage(dataUrl, prefix = 'prod') {
+    if (!dataUrl || !dataUrl.startsWith('data:') || typeof SUPABASE_URL === 'undefined' || typeof SUPABASE_KEY === 'undefined') {
+      return null;
+    }
+    const safePrefix = String(prefix).replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 24) || 'prod';
+    const fileName = `${safePrefix}-${Date.now()}.jpg`;
+    const blob = dataUrlToBlob(dataUrl);
+    const endpoint = `${SUPABASE_URL}/storage/v1/object/kallia-menu/${fileName}`;
+    const res = await fetch(endpoint, {
+      method: 'POST',
+      headers: {
+        'apikey': SUPABASE_KEY,
+        'Content-Type': 'image/jpeg',
+        'x-upsert': 'true'
+      },
+      body: blob
+    });
+    if (!res.ok) throw new Error('storage_upload_' + res.status);
+    return `${SUPABASE_URL}/storage/v1/object/public/kallia-menu/${fileName}`;
+  }
+
   function openProductImageModal(p) {
     openModal(`صورة المنتج: ${p.nameAr}`, `
       <div class="space-y-3 text-sm">
@@ -6724,12 +6755,25 @@ ${typeof buildCustomerTopSignaturesHtml === 'function' ? buildCustomerTopSignatu
         toast('تعذر قراءة الصورة، جرّب صورة أخرى.', 'error');
       }
     });
-    document.getElementById('pimg-save')?.addEventListener('click', () => {
+    document.getElementById('pimg-save')?.addEventListener('click', async () => {
+      const saveBtn = document.getElementById('pimg-save');
       const urlVal = (document.getElementById('pimg-url')?.value || '').trim();
-      p.image = pendingDataUrl || urlVal || p.image || '';
+      if (pendingDataUrl) {
+        if (saveBtn) { saveBtn.disabled = true; saveBtn.textContent = 'جاري الرفع للسحابة...'; }
+        try {
+          const publicUrl = await uploadImageToSupabaseStorage(pendingDataUrl, 'prod-' + (p.id || 'x'));
+          p.image = publicUrl || pendingDataUrl;
+          toast(publicUrl ? 'تم رفع الصورة على التخزين السحابي السريع ☁️' : 'تم حفظ الصورة محلياً.', 'success');
+        } catch {
+          p.image = pendingDataUrl;
+          toast('تم حفظ الصورة (فعّل حاوية kallia-menu في Supabase للتخزين السحابي السريع).', 'success');
+        }
+      } else {
+        p.image = urlVal || p.image || '';
+        toast('تم حفظ صورة المنتج بنجاح.', 'success');
+      }
       saveState();
       closeModal();
-      toast('تم حفظ صورة المنتج وتحديث المنيو والشريط العلوي!', 'success');
       render();
     });
     document.getElementById('pimg-remove')?.addEventListener('click', () => {
