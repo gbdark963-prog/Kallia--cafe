@@ -2083,6 +2083,7 @@
         { id: 'events', label: 'المناسبات والعربون', icon: 'sparkles' },
         { id: 'announcements', label: 'الإعلانات الهامة', icon: 'megaphone' },
         { id: 'polls', label: 'استطلاعات الرأي', icon: 'bar-chart-2' },
+        { id: 'signatures', label: 'التوقيعات', icon: 'sparkles' },
         { id: 'wheel', label: 'عجلة الحظ', icon: 'gift' },
         { id: 'gallery', label: 'المعرض', icon: 'image' },
         { id: 'products', label: 'المنتجات', icon: 'coffee' },
@@ -2222,6 +2223,11 @@ ${typeof buildCustomerPollsHtml === 'function' ? buildCustomerPollsHtml() : ''}
             <span>${ui.lang === 'ar' ? 'عجلة الحظ 🎡' : 'Spin Wheel 🎡'}</span>
           </button>
 
+                    <button type="button" id="open-sig-btn" class="quick-action-tile qa-amber">
+            <span class="qa-icon bg-amber-500/25"><i data-lucide="sparkles" class="w-4 h-4 text-amber-500"></i></span>
+            <span>${ui.lang === 'ar' ? 'اصنع توقيعك ✨' : 'Create Mix ✨'}</span>
+          </button>
+
           <button type="button" id="one-tap-reorder-btn" class="quick-action-tile qa-emerald">
             <span class="qa-icon bg-emerald-500/20"><i data-lucide="rotate-ccw" class="w-4 h-4 text-emerald-500"></i></span>
             <span>${ui.lang === 'ar' ? 'اطلب طلبي السابق' : '1-Tap Reorder'}</span>
@@ -2252,11 +2258,13 @@ ${typeof buildCustomerPollsHtml === 'function' ? buildCustomerPollsHtml() : ''}
             <span>${ui.lang === 'ar' ? 'مشاركة الموقع' : 'Share Site'}</span>
           </button>
 
-          <button type="button" id="open-private-fb-btn" class="quick-action-tile qa-dark qa-span-mobile">
+          <button type="button" id="open-private-fb-btn" class="quick-action-tile qa-dark">
             <span class="qa-icon bg-amber-500/20"><i data-lucide="lock" class="w-4 h-4 text-amber-500"></i></span>
             <span>${ui.lang === 'ar' ? 'تقييم سري لمدير الكافيه فقط' : 'Private Owner Feedback'}</span>
           </button>
         </div>
+
+${typeof buildCustomerTopSignaturesHtml === 'function' ? buildCustomerTopSignaturesHtml() : ''}
 
 
         <!-- Quick Search -->
@@ -4792,6 +4800,7 @@ ${typeof buildCustomerPollsHtml === 'function' ? buildCustomerPollsHtml() : ''}
       else if (ui.adminTab === 'events') renderAdminEvents(box);
       else if (ui.adminTab === 'announcements') renderAdminAnnouncements(box);
       else if (ui.adminTab === 'polls') renderAdminPolls(box);
+      else if (ui.adminTab === 'signatures') renderAdminSignatures(box);
       else if (ui.adminTab === 'wheel') renderAdminWheel(box);
       else if (ui.adminTab === 'gallery') renderAdminGallery(box);
       else if (ui.adminTab === 'help') renderAdminHelpAndBackup(box);
@@ -7206,6 +7215,357 @@ ${typeof buildCustomerPollsHtml === 'function' ? buildCustomerPollsHtml() : ''}
     if (document.visibilityState === 'visible') pullStateFromCloud(false);
   }, 10000);
 })();
+
+  // =========================================================================
+  // SIGNATURE DRINK LAB («اصنع توقيعك — مشروب باسمك في كالي») v3-p21
+  // =========================================================================
+  function ensureSignatureData(d) {
+    if (!Array.isArray(d.signatureMixes)) d.signatureMixes = [];
+    return d;
+  }
+
+  function calcMixPrice(product, sizeName, addonNames) {
+    if (!product) return 0;
+    let total = Number(product.price || 0);
+    if (sizeName && Array.isArray(product.sizes)) {
+      const sz = product.sizes.find(s => s && s.name === sizeName);
+      if (sz) total += Number(sz.extra || 0);
+    }
+    if (Array.isArray(addonNames) && Array.isArray(product.addons)) {
+      addonNames.forEach(an => {
+        const ad = product.addons.find(a => a && a.name === an);
+        if (ad) total += Number(ad.extra || 0);
+      });
+    }
+    return total;
+  }
+
+  function getActiveTopSignatures(limit = 3) {
+    const d = ensureSignatureData(db());
+    const products = d.products || [];
+    return d.signatureMixes
+      .filter(m => m && m.visible !== false && products.some(p => p.id === m.productId && p.available !== false))
+      .slice()
+      .sort((a, b) => (Number(b.ordersCount || 0) - Number(a.ordersCount || 0)) || (String(b.createdAt || '').localeCompare(String(a.createdAt || ''))))
+      .slice(0, limit);
+  }
+
+  function shareSignatureMix(mixId) {
+    const d = ensureSignatureData(db());
+    const mix = d.signatureMixes.find(m => m && m.id === mixId);
+    if (!mix) return;
+    const url = 'https://gbdark963-prog.github.io/Kallia--cafe/';
+    const text = `جرّبوا خلطتي "${mix.mixName}" من توقيع ${mix.creatorName} في KALLI RESTAURANT & Cafe ☕✨ (كود: ${mix.code})\n${url}`;
+    if (navigator.share) {
+      navigator.share({ title: mix.mixName, text }).catch(() => {});
+    } else if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(() => toast('تم نسخ رسالة المشاركة! ابعتها لصحابك ✨', 'success')).catch(() => {
+        window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank');
+      });
+    } else {
+      window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank');
+    }
+  }
+
+  function orderSignatureMix(mixId) {
+    const d = ensureSignatureData(db());
+    const mix = d.signatureMixes.find(m => m && m.id === mixId);
+    if (!mix) return;
+    const p = (d.products || []).find(x => x.id === mix.productId && x.available !== false);
+    if (!p) { toast('الصنف الأساسي للخلطة غير متاح حالياً.', 'error'); return; }
+    const sizeName = mix.sizeName || '';
+    const sizeObj = (p.sizes || []).find(s => s && s.name === sizeName);
+    const sizeExtra = sizeObj ? Number(sizeObj.extra || 0) : 0;
+    const validAddons = (mix.addonNames || []).filter(an => (p.addons || []).some(a => a && a.name === an));
+    const addonExtra = validAddons.reduce((sum, an) => {
+      const ad = (p.addons || []).find(a => a && a.name === an);
+      return sum + (ad ? Number(ad.extra || 0) : 0);
+    }, 0);
+    const key = `${p.id}__${sizeName}__${validAddons.join('|')}__sig_${mix.code}`;
+    const existing = state.cart.find(c => c.key === key);
+    if (existing) existing.qty += 1;
+    else state.cart.push({
+      key,
+      productId: p.id,
+      qty: 1,
+      sizeName,
+      sizeExtra,
+      addonNames: validAddons,
+      addonExtra,
+      note: `توقيع: ${mix.mixName} (${mix.code})${mix.note ? ' — ' + mix.note : ''}`
+    });
+    mix.ordersCount = Number(mix.ordersCount || 0) + 1;
+    saveState();
+    const sm = document.getElementById('sig-modal-backdrop');
+    if (sm) sm.remove();
+    ui.customerTab = 'cart';
+    toast(`تمت إضافة "${mix.mixName}" إلى السلة! ✨`, 'success');
+    render();
+  }
+
+  function buildCustomerTopSignaturesHtml() {
+    const top = getActiveTopSignatures(3);
+    if (!top.length) return '';
+    const d = db();
+    const isAr = ui.lang === 'ar';
+    const cards = top.map((m, idx) => {
+      const p = (d.products || []).find(x => x.id === m.productId);
+      const price = calcMixPrice(p, m.sizeName, m.addonNames);
+      const badge = idx === 0 ? '🥇' : (idx === 1 ? '🥈' : '🥉');
+      return `
+        <div class="soft-box rounded-xl p-3 border flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <div class="font-extrabold text-xs sm:text-sm truncate">${badge} ${escapeHtml(m.mixName)}</div>
+            <div class="text-[11px] opacity-80 truncate">${isAr ? 'توقيع:' : 'By:'} ${escapeHtml(m.creatorName)} · ${escapeHtml(p ? (isAr ? p.nameAr : (p.nameEn || p.nameAr)) : '')}</div>
+            <div class="text-[10px] font-bold text-amber-600 mt-0.5">${price} ${isAr ? 'ج.م' : 'EGP'} · ${Number(m.ordersCount || 0)} ${isAr ? 'طلب' : 'orders'}</div>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button type="button" data-sig-share="${escapeHtml(m.id)}" class="px-2 py-1.5 rounded-lg border text-[11px] font-bold" title="${isAr ? 'مشاركة' : 'Share'}">↗</button>
+            <button type="button" data-sig-order="${escapeHtml(m.id)}" class="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-[#1F1A17] text-[11px] font-extrabold">${isAr ? 'اطلبها' : 'Order'}</button>
+          </div>
+        </div>`;
+    }).join('');
+    return `
+      <div class="card p-4 space-y-2.5">
+        <div class="flex items-center justify-between gap-2">
+          <h2 class="font-extrabold text-sm sm:text-base">✨ ${isAr ? 'الأكثر طلباً — توقيع العملاء' : 'Top Customer Signatures'}</h2>
+          <button type="button" data-sig-open="1" class="text-[11px] font-extrabold text-amber-600 hover:underline">${isAr ? '+ اصنع خلطتك' : '+ Create'}</button>
+        </div>
+        <div class="space-y-2">${cards}</div>
+      </div>`;
+  }
+
+  function openSignatureLabModal() {
+    const existing = document.getElementById('sig-modal-backdrop');
+    if (existing) existing.remove();
+    const d = ensureSignatureData(db());
+    const isAr = ui.lang === 'ar';
+    const prods = (d.products || []).filter(p => p && p.available !== false);
+    if (!prods.length) {
+      toast(isAr ? 'أضف أصناف في المنيو أولاً لتفعيل «اصنع توقيعك».' : 'Add menu products first.', 'error');
+      return;
+    }
+    const cust = (typeof getCurrentCustomer === 'function') ? getCurrentCustomer() : null;
+    const defaultCreator = cust && cust.name ? cust.name : '';
+    const prodOpts = prods.map(p => `<option value="${escapeHtml(p.id)}">${escapeHtml(isAr ? p.nameAr : (p.nameEn || p.nameAr))} (${Number(p.price || 0)} ${isAr ? 'ج.م' : 'EGP'})</option>`).join('');
+
+    const wrap = document.createElement('div');
+    wrap.id = 'sig-modal-backdrop';
+    wrap.className = 'fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-3';
+    wrap.innerHTML = `
+      <div class="card w-full max-w-md max-h-[88vh] overflow-y-auto p-4 sm:p-5 space-y-4 shadow-2xl">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h3 class="font-extrabold text-base">✨ ${isAr ? 'اصنع توقيعك في كالي' : 'Create Your Signature'}</h3>
+            <p class="text-[11px] opacity-75">${isAr ? 'ركّب خلطتك من المنيو وسمّها باسمك وشاركها مع صحابك' : 'Build your mix, name it, and share with friends'}</p>
+          </div>
+          <button type="button" id="sig-close-btn" class="w-8 h-8 rounded-full bg-black/10 hover:bg-black/20 font-bold">✕</button>
+        </div>
+
+        <form id="sig-create-form" class="space-y-3">
+          <div>
+            <label class="block text-xs font-bold mb-1">${isAr ? 'اختر المشروب الأساسي' : 'Base Drink'}</label>
+            <select id="sig-base-select" class="input-ui w-full text-xs">${prodOpts}</select>
+          </div>
+
+          <div id="sig-size-wrap" class="hidden">
+            <label class="block text-xs font-bold mb-1">${isAr ? 'الحجم' : 'Size'}</label>
+            <select id="sig-size-select" class="input-ui w-full text-xs"></select>
+          </div>
+
+          <div id="sig-addons-wrap" class="hidden">
+            <label class="block text-xs font-bold mb-1">${isAr ? 'إضافات اختيارية (مدفوعة)' : 'Optional Paid Add-ons'}</label>
+            <div id="sig-addons-list" class="flex flex-wrap gap-2 text-xs"></div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-xs font-bold mb-1">${isAr ? 'اسم خلطتك' : 'Mix Name'}</label>
+              <input id="sig-mix-name" type="text" maxlength="28" required placeholder="${isAr ? 'مثال: سهرة عمر' : 'e.g. Omar Night'}" class="input-ui w-full text-xs" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold mb-1">${isAr ? 'اسمك (توقيعك)' : 'Your Name'}</label>
+              <input id="sig-creator-name" type="text" maxlength="20" required value="${escapeHtml(defaultCreator)}" placeholder="${isAr ? 'مثال: عمر' : 'e.g. Omar'}" class="input-ui w-full text-xs" />
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold mb-1">${isAr ? 'ملاحظة للباريستا (اختياري)' : 'Barista Note (optional)'}</label>
+            <input id="sig-note" type="text" maxlength="40" placeholder="${isAr ? 'مثال: بارد / سكر وسط / ثلج قليل' : 'e.g. Iced / light sugar'}" class="input-ui w-full text-xs" />
+          </div>
+
+          <div class="soft-box rounded-xl p-2.5 flex items-center justify-between text-xs font-extrabold">
+            <span>${isAr ? 'السعر الفعلي للخلطة:' : 'Mix Total Price:'}</span>
+            <span id="sig-live-price" class="text-amber-600 text-sm">0 ${isAr ? 'ج.م' : 'EGP'}</span>
+          </div>
+
+          <button type="submit" class="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-[#1F1A17] font-extrabold text-sm transition">
+            ${isAr ? 'حفظ التوقيع وإنشاء كارت المشاركة ✨' : 'Save & Share Signature ✨'}
+          </button>
+        </form>
+
+        <div id="sig-created-card" class="hidden soft-box rounded-xl p-3 border border-amber-400/60 space-y-2 text-center"></div>
+      </div>`;
+    document.body.appendChild(wrap);
+
+    const baseSel = document.getElementById('sig-base-select');
+    const sizeWrap = document.getElementById('sig-size-wrap');
+    const sizeSel = document.getElementById('sig-size-select');
+    const addonsWrap = document.getElementById('sig-addons-wrap');
+    const addonsList = document.getElementById('sig-addons-list');
+    const livePrice = document.getElementById('sig-live-price');
+
+    function refreshOptsAndPrice() {
+      const p = prods.find(x => x.id === baseSel.value);
+      if (!p) return;
+      if (Array.isArray(p.sizes) && p.sizes.length) {
+        sizeWrap.classList.remove('hidden');
+        const prev = sizeSel.value;
+        sizeSel.innerHTML = p.sizes.map(s => `<option value="${escapeHtml(s.name)}">${escapeHtml(s.name)} (+${Number(s.extra || 0)} ${isAr ? 'ج.م' : 'EGP'})</option>`).join('');
+        if (p.sizes.some(s => s.name === prev)) sizeSel.value = prev;
+      } else {
+        sizeWrap.classList.add('hidden');
+        sizeSel.innerHTML = '';
+      }
+      if (Array.isArray(p.addons) && p.addons.length) {
+        addonsWrap.classList.remove('hidden');
+        addonsList.innerHTML = p.addons.map(a => `
+          <label class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border cursor-pointer bg-white/60 dark:bg-white/10">
+            <input type="checkbox" class="sig-addon-chk" value="${escapeHtml(a.name)}" />
+            <span>${escapeHtml(a.name)} (+${Number(a.extra || 0)})</span>
+          </label>`).join('');
+        addonsList.querySelectorAll('.sig-addon-chk').forEach(chk => chk.addEventListener('change', updatePriceOnly));
+      } else {
+        addonsWrap.classList.add('hidden');
+        addonsList.innerHTML = '';
+      }
+      updatePriceOnly();
+    }
+
+    function updatePriceOnly() {
+      const p = prods.find(x => x.id === baseSel.value);
+      const checked = Array.from(document.querySelectorAll('.sig-addon-chk:checked')).map(c => c.value);
+      const total = calcMixPrice(p, sizeSel.value || '', checked);
+      livePrice.textContent = `${total} ${isAr ? 'ج.م' : 'EGP'}`;
+    }
+
+    baseSel.addEventListener('change', refreshOptsAndPrice);
+    sizeSel.addEventListener('change', updatePriceOnly);
+    refreshOptsAndPrice();
+
+    document.getElementById('sig-close-btn').addEventListener('click', () => wrap.remove());
+    wrap.addEventListener('click', e => { if (e.target === wrap) wrap.remove(); });
+
+    document.getElementById('sig-create-form').addEventListener('submit', e => {
+      e.preventDefault();
+      const rawMixName = document.getElementById('sig-mix-name').value.trim();
+      const rawCreator = document.getElementById('sig-creator-name').value.trim();
+      const rawNote = document.getElementById('sig-note').value.trim();
+      const f1 = (typeof filterProfanityAuto === 'function') ? filterProfanityAuto(rawMixName) : { clean: rawMixName, hadProfanity: false };
+      const f2 = (typeof filterProfanityAuto === 'function') ? filterProfanityAuto(rawCreator) : { clean: rawCreator, hadProfanity: false };
+      const f3 = (typeof filterProfanityAuto === 'function') ? filterProfanityAuto(rawNote) : { clean: rawNote, hadProfanity: false };
+      if (f1.hadProfanity || f2.hadProfanity || f3.hadProfanity) {
+        toast(isAr ? 'يرجى اختيار اسم أو ملاحظة لائقة بدون كلمات غير مناسبة.' : 'Please use clean wording.', 'error');
+        return;
+      }
+      const p = prods.find(x => x.id === baseSel.value);
+      if (!p) return;
+      const checkedAddons = Array.from(document.querySelectorAll('.sig-addon-chk:checked')).map(c => c.value);
+      const code = 'K-' + Math.random().toString(36).slice(2, 6).toUpperCase();
+      const newMix = {
+        id: 'sig_' + Date.now(),
+        code,
+        mixName: f1.clean,
+        creatorName: f2.clean,
+        productId: p.id,
+        sizeName: sizeSel.value || '',
+        addonNames: checkedAddons,
+        note: f3.clean,
+        ordersCount: 0,
+        visible: true,
+        createdAt: new Date().toISOString()
+      };
+      d.signatureMixes.unshift(newMix);
+      saveState();
+      const price = calcMixPrice(p, newMix.sizeName, newMix.addonNames);
+      const card = document.getElementById('sig-created-card');
+      card.classList.remove('hidden');
+      card.innerHTML = `
+        <div class="text-xs font-extrabold text-amber-600">🎉 ${isAr ? 'تم تسجيل توقيعك بنجاح!' : 'Signature Saved!'}</div>
+        <div class="font-extrabold text-base">${escapeHtml(newMix.mixName)}</div>
+        <div class="text-[11px] opacity-80">${isAr ? 'توقيع:' : 'By:'} ${escapeHtml(newMix.creatorName)} · ${isAr ? 'كود:' : 'Code:'} <b>${code}</b> · ${price} ${isAr ? 'ج.م' : 'EGP'}</div>
+        <div class="flex gap-2 pt-1">
+          <button type="button" data-sig-share="${newMix.id}" class="flex-1 py-2 rounded-lg border font-bold text-xs">${isAr ? 'مشاركة مع صحابي ↗' : 'Share ↗'}</button>
+          <button type="button" data-sig-order="${newMix.id}" class="flex-1 py-2 rounded-lg bg-amber-500 text-[#1F1A17] font-extrabold text-xs">${isAr ? 'اطلبها الآن' : 'Order Now'}</button>
+        </div>`;
+      if (typeof render === 'function') render();
+    });
+  }
+
+  function renderAdminSignatures(box) {
+    const d = ensureSignatureData(db());
+    const mixes = d.signatureMixes.slice().sort((a, b) => Number(b.ordersCount || 0) - Number(a.ordersCount || 0));
+    const rows = mixes.length ? mixes.map(m => {
+      const p = (d.products || []).find(x => x.id === m.productId);
+      const price = calcMixPrice(p, m.sizeName, m.addonNames);
+      return `
+        <div class="soft-box rounded-xl p-3 border flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div class="min-w-0">
+            <div class="font-extrabold">${escapeHtml(m.mixName)} <span class="opacity-60">(${escapeHtml(m.code)})</span></div>
+            <div class="text-[11px] opacity-80">توقيع: ${escapeHtml(m.creatorName)} · ${escapeHtml(p ? p.nameAr : 'صنف محذوف')} · ${price} ج.م · <b>${Number(m.ordersCount || 0)} طلب</b></div>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button type="button" data-admin-sig-toggle="${escapeHtml(m.id)}" class="px-2.5 py-1 rounded-lg border font-bold ${m.visible !== false ? 'text-emerald-600' : 'text-amber-600'}">${m.visible !== false ? 'ظاهر ✓' : 'مخفي'}</button>
+            <button type="button" data-admin-sig-del="${escapeHtml(m.id)}" class="px-2.5 py-1 rounded-lg bg-rose-500/15 text-rose-600 font-bold">حذف</button>
+          </div>
+        </div>`;
+    }).join('') : `<div class="text-xs opacity-70 py-4 text-center">لا توجد توقيعات عملاء بعد.</div>`;
+
+    box.innerHTML = `
+      <div class="card p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="font-extrabold text-base">✨ توقيعات العملاء الأسبوعية</h2>
+            <p class="text-[11px] opacity-75">أكثر 3 خلطات طلباً تظهر تلقائياً في الرئيسية. يمكنك إخفاء أو حذف أو تصفير العداد أسبوعياً.</p>
+          </div>
+          <button type="button" id="admin-sig-reset-week" class="px-3 py-1.5 rounded-lg bg-amber-600 text-white text-xs font-bold">تصفير عداد الأسبوع</button>
+        </div>
+        <div class="space-y-2">${rows}</div>
+      </div>`;
+
+    const resetBtn = document.getElementById('admin-sig-reset-week');
+    if (resetBtn) resetBtn.addEventListener('click', () => {
+      if (!confirm('تصفير عداد الطلبات لجميع التوقيعات لبداية أسبوع جديد؟')) return;
+      d.signatureMixes.forEach(m => { m.ordersCount = 0; });
+      saveState();
+      toast('تم تصفير عداد الأسبوع بنجاح.', 'success');
+      render();
+    });
+    box.querySelectorAll('[data-admin-sig-toggle]').forEach(b => b.addEventListener('click', () => {
+      const m = d.signatureMixes.find(x => x.id === b.dataset.adminSigToggle);
+      if (!m) return;
+      m.visible = m.visible === false;
+      saveState();
+      render();
+    }));
+    box.querySelectorAll('[data-admin-sig-del]').forEach(b => b.addEventListener('click', () => {
+      d.signatureMixes = d.signatureMixes.filter(x => x.id !== b.dataset.adminSigDel);
+      saveState();
+      toast('تم حذف التوقيع.', 'success');
+      render();
+    }));
+  }
+
+  // Global delegated click listener for Signature Lab buttons
+  document.addEventListener('click', (e) => {
+    const openBtn = e.target.closest('#open-sig-btn, [data-sig-open]');
+    if (openBtn) { e.preventDefault(); openSignatureLabModal(); return; }
+    const ordBtn = e.target.closest('[data-sig-order]');
+    if (ordBtn) { e.preventDefault(); orderSignatureMix(ordBtn.dataset.sigOrder); return; }
+    const shBtn = e.target.closest('[data-sig-share]');
+    if (shBtn) { e.preventDefault(); shareSignatureMix(shBtn.dataset.sigShare); return; }
+  });
+
 </script>
 </body>
 </html>
