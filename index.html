@@ -942,6 +942,70 @@
     }
   }
 
+
+  /* === Elegant Voice AI Mic Jewel (v3-p25) === */
+  .hero-voice-dock {
+    position: relative;
+    display: flex;
+    justify-content: center;
+    margin-top: -18px;
+    margin-bottom: -4px;
+    z-index: 20;
+  }
+  .voice-jewel-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.52rem 1.15rem;
+    border-radius: 9999px;
+    background: linear-gradient(135deg, #1F1A17 0%, #3E2A1E 55%, #6B4423 100%);
+    color: #FEF3C7;
+    border: 1.5px solid rgba(251, 191, 36, 0.85);
+    box-shadow: 0 8px 22px rgba(0, 0, 0, 0.28);
+    font-size: 0.78rem;
+    font-weight: 800;
+    cursor: pointer;
+    touch-action: manipulation;
+    transition: transform 0.15s ease;
+  }
+  .voice-jewel-btn:active { transform: scale(0.95); }
+  .voice-jewel-icon {
+    width: 1.45rem;
+    height: 1.45rem;
+    border-radius: 9999px;
+    background: #F59E0B;
+    color: #1F1A17;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.8rem;
+  }
+  .voice-wave-bars {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    height: 28px;
+  }
+  .voice-wave-bars span {
+    width: 4px;
+    height: 22px;
+    border-radius: 9999px;
+    background: #F59E0B;
+    transform: scaleY(0.35);
+    will-change: transform;
+  }
+  .voice-listening .voice-wave-bars span {
+    animation: voiceBarPulse 0.85s ease-in-out infinite alternate;
+  }
+  .voice-listening .voice-wave-bars span:nth-child(2) { animation-delay: 0.15s; }
+  .voice-listening .voice-wave-bars span:nth-child(3) { animation-delay: 0.3s; }
+  .voice-listening .voice-wave-bars span:nth-child(4) { animation-delay: 0.45s; }
+  .voice-listening .voice-wave-bars span:nth-child(5) { animation-delay: 0.2s; }
+  @keyframes voiceBarPulse {
+    0% { transform: scaleY(0.28); }
+    100% { transform: scaleY(1); }
+  }
+
 </style>
 </head>
 <body class="min-h-screen flex flex-col pb-20 md:pb-6">
@@ -2273,6 +2337,14 @@
             ` : ''}
             </div>
           </div>
+        </div>
+
+        <!-- Elegant Horizon Voice AI Mic Dock -->
+        <div class="hero-voice-dock">
+          <button type="button" id="open-voice-ai-btn" class="voice-jewel-btn" aria-label="اطلب بصوتك">
+            <span class="voice-jewel-icon">🎙️</span>
+            <span>${ui.lang === 'ar' ? 'اطلب بصوتك الذكي' : 'Smart Voice Order'}</span>
+          </button>
         </div>
 
 ${typeof buildCustomerPollsHtml === 'function' ? buildCustomerPollsHtml() : ''}
@@ -7311,6 +7383,319 @@ ${typeof buildCustomerTopSignaturesHtml === 'function' ? buildCustomerTopSignatu
   document.getElementById('notif-clear-btn').addEventListener('click', () => {
     state.notifications = []; saveState(); updateNotifBadge();
     document.getElementById('notif-list').innerHTML = `<div class="p-4 text-center text-[var(--ink-muted)]">${tr('noNotifs')}</div>`;
+  });
+
+  // =========================================================================
+  // SMART VOICE AI ORDERING (Egyptian Arabic Auto-Correction + Fuzzy Match) v3-p25
+  // =========================================================================
+  function normArVoice(str) {
+    return String(str || '')
+      .toLowerCase()
+      .replace(/[\u064B-\u065F\u0670\u0640]/g, '')
+      .replace(/[أإآ]/g, 'ا')
+      .replace(/ة/g, 'ه')
+      .replace(/ى/g, 'ي')
+      .replace(/[ؤئ]/g, 'ء')
+      .replace(/[^\u0600-\u06FFa-z0-9\s]/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
+  const VOICE_TYPO_MAP = [
+    [/(ايس\s*لتيه|اس\s*لاتيه|ايسلاتيه|ايس\s*لاتي|ايز\s*لاتيه)/g, 'ايس لاتيه'],
+    [/(كبتشينو|كابوتشينو|كابيتشينو|كابتشينوا|كابتشين)/g, 'كابتشينو'],
+    [/(اسبرسو|سبرسو|اسبريسوا|ازبريسو|اسبريس)/g, 'اسبريسو'],
+    [/(اميركانو|امريكنو|امريكانوا|امريكان)/g, 'امريكانو'],
+    [/(موخا|موكه|موكاتشينو)/g, 'موكا'],
+    [/(لاته|لتيه|لاتي|لتي)/g, 'لاتيه'],
+    [/(مولتين|مولتنكيك|مولتون)/g, 'مولتن كيك'],
+    [/(تشيزكيك|تشيز\s*كيكه|شيز\s*كيك)/g, 'تشيز كيك'],
+    [/(كرميل|كراميلو|كرمل)/g, 'كراميل'],
+    [/(فانيلا|فنليا|فنيليا)/g, 'فانيليا'],
+    [/(ماتشه|متشا)/g, 'ماتشا'],
+    [/(مهيتو|موهيتوا|مجيتو)/g, 'موهيتو'],
+    [/(نيسكافيه|نيسكافي|نسكافي)/g, 'نسكافيه'],
+    [/(فرينش|فرانش)/g, 'فرنش'],
+    [/(وافلز|وافيل|وفل)/g, 'وافل'],
+    [/(كريبه|كريبس|كرب)/g, 'كريب'],
+    [/(سموثي|سموذي)/g, 'سموزي'],
+    [/(فرابي|فرابى)/g, 'فرابيه'],
+    [/(شكولاته|شيكولاته|شيكولاتة|شوكولات)/g, 'شوكولاته'],
+    [/(اوريوا)/g, 'اوريو'],
+    [/(لوتوس)/g, 'لوتس'],
+    [/(مانجه|منجا|مانجا)/g, 'مانجو'],
+    [/(فروله|فراولا)/g, 'فراوله'],
+    [/(لمون|ليمونه)/g, 'ليمون'],
+    [/(نعنع|نعناعه)/g, 'نعناع'],
+    [/(اهوه|قوه)/g, 'قهوه'],
+    [/(دوبل|دابل)/g, 'دبل'],
+    [/(ميكاتو|مكياتو)/g, 'ماكياتو'],
+    [/(هوت\s*تشوكليت|هوت\s*شكولاته)/g, 'هوت شوكليت'],
+    [/(كرواسان|كروسان|كرواسوه)/g, 'كرواسون']
+  ];
+
+  const VOICE_QTY_WORDS = {
+    'واحد': 1, 'واحده': 1, 'كوب': 1, 'كوبايه': 1, 'فنجان': 1, 'قطعه': 1, 'حبه': 1,
+    'اتنين': 2, 'اثنين': 2, 'تنين': 2, 'اتنان': 2, 'جوز': 2, 'تلاته': 3, 'ثلاثه': 3, 'تلات': 3, 'ثلاث': 3,
+    'اربعه': 4, 'اربع': 4, 'خمسه': 5, 'خمس': 5, 'سته': 6, 'ست': 6, 'سبعه': 7, 'سبع': 7,
+    'تمانيه': 8, 'ثمانيه': 8, 'تمن': 8, 'تسعه': 9, 'تسع': 9, 'عشره': 10, 'عشر': 10
+  };
+
+  const VOICE_FILLERS_SET = new Set(['عايز','عاوز','محتاج','هاتلي','هات','لي','ممكن','لو','سمحت','من','فضلك','اديني','ابعتلي','يا','ريت','ياريت','تكرمت','عندك','عندي','بس','طيب','يعني','انا','احنا']);
+
+  function levenshteinSim(a, b) {
+    if (!a || !b) return 0;
+    if (a === b) return 1;
+    const al = a.length, bl = b.length;
+    const dp = Array.from({ length: al + 1 }, () => new Array(bl + 1).fill(0));
+    for (let i = 0; i <= al; i++) dp[i][0] = i;
+    for (let j = 0; j <= bl; j++) dp[0][j] = j;
+    for (let i = 1; i <= al; i++) {
+      for (let j = 1; j <= bl; j++) {
+        const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+        dp[i][j] = Math.min(dp[i - 1][j] + 1, dp[i][j - 1] + 1, dp[i - 1][j - 1] + cost);
+      }
+    }
+    return 1 - dp[al][bl] / Math.max(al, bl);
+  }
+
+  function smartCorrectVoiceText(rawText) {
+    let t = normArVoice(rawText);
+    for (const [rx, rep] of VOICE_TYPO_MAP) t = t.replace(rx, rep);
+    t = t.split(' ').filter(w => w && !VOICE_FILLERS_SET.has(w)).join(' ').trim();
+    return t;
+  }
+
+  function parseVoiceOrderToProducts(rawText) {
+    const corrected = smartCorrectVoiceText(rawText);
+    const prods = (db().products || []).filter(p => p && p.available !== false);
+    if (!corrected || !prods.length) return { corrected, matches: [] };
+
+    const segments = corrected
+      .split(/\s*(?:,|،|\sكمان\s|\sومع\s|\sمع\s|\sو\s+|\s+و(?=(?:واحد|اتنين|اثنين|تلاته|ثلاثه|اربعه|خمسه|\d+)))\s*/)
+      .map(s => s.trim())
+      .filter(Boolean);
+
+    const agg = new Map();
+    for (let seg of segments) {
+      let qty = 1;
+      const numM = seg.match(/^(\d+)\s*(.*)$/);
+      if (numM) {
+        qty = Math.max(1, Math.min(20, parseInt(numM[1], 10) || 1));
+        seg = numM[2].trim();
+      } else {
+        const parts = seg.split(' ');
+        if (parts.length > 1 && VOICE_QTY_WORDS[parts[0]]) {
+          qty = VOICE_QTY_WORDS[parts[0]];
+          seg = parts.slice(1).join(' ').trim();
+        } else if (parts.length > 1 && parts[0].startsWith('و') && VOICE_QTY_WORDS[parts[0].slice(1)]) {
+          qty = VOICE_QTY_WORDS[parts[0].slice(1)];
+          seg = parts.slice(1).join(' ').trim();
+        }
+      }
+      if (!seg || seg.length < 2) continue;
+
+      let bestP = null;
+      let bestScore = 0;
+      const segNorm = seg.replace(/^و(?=\S{3,})/, '').trim();
+      const segTokens = segNorm.split(' ').filter(Boolean);
+
+      for (const p of prods) {
+        const candidates = [normArVoice(p.nameAr), normArVoice(p.nameEn)].filter(Boolean);
+        for (const cand of candidates) {
+          let score = levenshteinSim(segNorm, cand);
+          if (cand.includes(segNorm) || segNorm.includes(cand)) {
+            score = Math.max(score, 0.86);
+          }
+          const cTokens = cand.split(' ').filter(Boolean);
+          let tokSum = 0;
+          for (const st of segTokens) {
+            let bestT = 0;
+            for (const ct of cTokens) bestT = Math.max(bestT, levenshteinSim(st, ct));
+            tokSum += bestT;
+          }
+          if (segTokens.length) score = Math.max(score, (tokSum / segTokens.length) * 0.94);
+          if (score > bestScore) { bestScore = score; bestP = p; }
+        }
+      }
+      if (bestP && bestScore >= 0.56) {
+        const cur = agg.get(bestP.id);
+        if (cur) cur.qty = Math.min(20, cur.qty + qty);
+        else agg.set(bestP.id, { product: bestP, qty, confidence: Math.round(bestScore * 100) });
+      }
+    }
+    return { corrected, matches: Array.from(agg.values()) };
+  }
+
+  function openVoiceAiOrderModal() {
+    const existing = document.getElementById('voice-ai-backdrop');
+    if (existing) existing.remove();
+    const isAr = ui.lang === 'ar';
+    const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+    const wrap = document.createElement('div');
+    wrap.id = 'voice-ai-backdrop';
+    wrap.className = 'fixed inset-0 z-50 bg-black/65 flex items-center justify-center p-3';
+    wrap.innerHTML = `
+      <div class="card w-full max-w-md max-h-[88vh] overflow-y-auto p-4 sm:p-5 space-y-4 shadow-2xl border border-amber-400/50">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h3 class="font-extrabold text-base">🎙️ ${isAr ? 'الطلب الصوتي الذكي' : 'Smart Voice Order'}</h3>
+            <p class="text-[11px] opacity-75">${isAr ? 'اتكلم بطبيعتك بالمصري — الذكاء بيصحح أخطاء الكلام تلقائياً' : 'Speak naturally — auto-corrects typos and matches menu items'}</p>
+          </div>
+          <button type="button" id="voice-close-btn" class="w-8 h-8 rounded-full bg-black/10 hover:bg-black/20 font-bold">✕</button>
+        </div>
+
+        <div id="voice-wave-box" class="soft-box rounded-2xl p-4 text-center space-y-3 border">
+          <div class="voice-wave-bars"><span></span><span></span><span></span><span></span><span></span></div>
+          <div id="voice-status-txt" class="text-xs font-extrabold">${isAr ? 'اضغط «ابدأ الكلام» وقول طلبك' : 'Tap Start and say your order'}</div>
+          <button type="button" id="voice-rec-btn" class="px-5 py-2.5 rounded-full bg-amber-500 hover:bg-amber-600 text-[#1F1A17] font-extrabold text-xs shadow-md">
+            ${isAr ? '🎙️ ابدأ الكلام الآن' : '🎙️ Start Speaking'}
+          </button>
+          ${!SpeechRec ? `<div class="text-[10px] text-rose-500 font-bold">${isAr ? 'متصفحك لا يدعم المايك مباشرة — اكتب طلبك بالأسفل ليتم تصحيحه ذكياً!' : 'Mic unsupported — type below to smart-match!'}</div>` : ''}
+        </div>
+
+        <div class="space-y-1.5">
+          <label class="block text-[11px] font-bold opacity-80">${isAr ? 'النص المسموع (تقدر تعدّل أي كلمة):' : 'Transcript (editable):'}</label>
+          <div class="flex gap-2">
+            <input id="voice-raw-input" type="text" placeholder="${isAr ? 'مثال: هاتلي اتنين ايس لتيه وواحد كبتشينو' : 'e.g. 2 ice latte and cappuccino'}" class="input-ui flex-1 px-3 py-2 text-xs" />
+            <button type="button" id="voice-analyze-btn" class="px-3.5 py-2 rounded-xl bg-amber-600 text-white text-xs font-extrabold whitespace-nowrap">${isAr ? 'تحليل ✨' : 'Match ✨'}</button>
+          </div>
+          <div id="voice-corrected-line" class="hidden text-[11px] text-emerald-600 dark:text-emerald-300 font-bold"></div>
+        </div>
+
+        <div id="voice-matches-box" class="space-y-2"></div>
+      </div>`;
+    document.body.appendChild(wrap);
+
+    const waveBox = document.getElementById('voice-wave-box');
+    const statusTxt = document.getElementById('voice-status-txt');
+    const recBtn = document.getElementById('voice-rec-btn');
+    const rawInput = document.getElementById('voice-raw-input');
+    const corrLine = document.getElementById('voice-corrected-line');
+    const matchesBox = document.getElementById('voice-matches-box');
+
+    let currentMatches = [];
+    let recognition = null;
+    let listening = false;
+
+    function renderMatches() {
+      if (!currentMatches.length) {
+        matchesBox.innerHTML = `<div class="text-xs opacity-70 text-center py-2">${isAr ? 'لم يتم العثور على أصناف مطابقة بعد — تأكد من وجود منتجات في المنيو أو عدّل النص.' : 'No matching menu items yet.'}</div>`;
+        return;
+      }
+      const total = currentMatches.reduce((s, m) => s + Number(m.product.price || 0) * m.qty, 0);
+      matchesBox.innerHTML = `
+        <div class="space-y-2">
+          ${currentMatches.map((m, idx) => `
+            <div class="soft-box rounded-xl p-2.5 border flex items-center justify-between gap-2 text-xs">
+              <div class="min-w-0">
+                <div class="font-extrabold truncate">${escapeHtml(isAr ? m.product.nameAr : (m.product.nameEn || m.product.nameAr))}</div>
+                <div class="text-[10px] opacity-75">${Number(m.product.price || 0)} ${isAr ? 'ج.م' : 'EGP'} · ${isAr ? 'تطابق ذكي' : 'Match'} ${m.confidence}%</div>
+              </div>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button type="button" data-vq-minus="${idx}" class="w-6 h-6 rounded-lg border font-extrabold">-</button>
+                <span class="font-extrabold w-5 text-center">${m.qty}</span>
+                <button type="button" data-vq-plus="${idx}" class="w-6 h-6 rounded-lg border font-extrabold">+</button>
+              </div>
+            </div>
+          `).join('')}
+          <button type="button" id="voice-add-cart-btn" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs">
+            ${isAr ? `إضافة الكل للسلة (${total} ج.م) 🛒` : `Add All to Cart (${total} EGP) 🛒`}
+          </button>
+        </div>`;
+      matchesBox.querySelectorAll('[data-vq-minus]').forEach(b => b.addEventListener('click', () => {
+        const i = Number(b.dataset.vqMinus);
+        if (currentMatches[i].qty > 1) currentMatches[i].qty -= 1;
+        else currentMatches.splice(i, 1);
+        renderMatches();
+      }));
+      matchesBox.querySelectorAll('[data-vq-plus]').forEach(b => b.addEventListener('click', () => {
+        const i = Number(b.dataset.vqPlus);
+        currentMatches[i].qty = Math.min(20, currentMatches[i].qty + 1);
+        renderMatches();
+      }));
+      document.getElementById('voice-add-cart-btn')?.addEventListener('click', () => {
+        for (const m of currentMatches) {
+          const p = m.product;
+          const key = `${p.id}____voice`;
+          const ex = state.cart.find(c => c.key === key);
+          if (ex) ex.qty += m.qty;
+          else state.cart.push({ key, productId: p.id, qty: m.qty, sizeName: '', sizeExtra: 0, addonNames: [], addonExtra: 0 });
+        }
+        saveState();
+        wrap.remove();
+        ui.customerTab = 'cart';
+        toast(isAr ? 'تمت إضافة طلبك الصوتي إلى السلة بنجاح! 🎉' : 'Voice order added to cart!', 'success');
+        render();
+      });
+    }
+
+    function runAnalyze() {
+      const text = rawInput.value.trim();
+      const { corrected, matches } = parseVoiceOrderToProducts(text);
+      if (corrected) {
+        corrLine.classList.remove('hidden');
+        corrLine.textContent = (isAr ? 'النص بعد التصحيح الذكي: ' : 'Corrected: ') + corrected;
+      } else {
+        corrLine.classList.add('hidden');
+      }
+      currentMatches = matches;
+      renderMatches();
+    }
+
+    document.getElementById('voice-analyze-btn')?.addEventListener('click', runAnalyze);
+    rawInput.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); runAnalyze(); } });
+
+    function stopRec() {
+      listening = false;
+      waveBox.classList.remove('voice-listening');
+      recBtn.textContent = isAr ? '🎙️ ابدأ الكلام الآن' : '🎙️ Start Speaking';
+      try { if (recognition) recognition.stop(); } catch {}
+    }
+
+    recBtn.addEventListener('click', () => {
+      if (!SpeechRec) { rawInput.focus(); return; }
+      if (listening) { stopRec(); return; }
+      try {
+        recognition = new SpeechRec();
+        recognition.lang = isAr ? 'ar-EG' : 'en-US';
+        recognition.interimResults = true;
+        recognition.maxAlternatives = 3;
+        listening = true;
+        waveBox.classList.add('voice-listening');
+        statusTxt.textContent = isAr ? 'جاري الاستماع... اتكلم الآن' : 'Listening... speak now';
+        recBtn.textContent = isAr ? '⏹ إيقاف' : '⏹ Stop';
+        recognition.onresult = (ev) => {
+          let transcript = '';
+          for (let i = 0; i < ev.results.length; i++) transcript += ev.results[i][0].transcript + ' ';
+          rawInput.value = transcript.trim();
+        };
+        recognition.onerror = () => {
+          stopRec();
+          statusTxt.textContent = isAr ? 'تعذر التقاط الصوت — تأكد من إذن المايك أو اكتب طلبك بالأسفل' : 'Mic error — check permission or type below';
+        };
+        recognition.onend = () => {
+          stopRec();
+          if (rawInput.value.trim()) {
+            statusTxt.textContent = isAr ? 'تم التقاط طلبك وتصحيحه تلقائياً ✨' : 'Captured & smart-matched ✨';
+            runAnalyze();
+          }
+        };
+        recognition.start();
+      } catch {
+        stopRec();
+      }
+    });
+
+    const closeAll = () => { stopRec(); wrap.remove(); };
+    document.getElementById('voice-close-btn')?.addEventListener('click', closeAll);
+    wrap.addEventListener('click', e => { if (e.target === wrap) closeAll(); });
+  }
+
+  document.addEventListener('click', (e) => {
+    const vb = e.target.closest('#open-voice-ai-btn');
+    if (vb) { e.preventDefault(); openVoiceAiOrderModal(); }
   });
 
   // =========================================================================

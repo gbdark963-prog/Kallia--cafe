@@ -1,4 +1,4 @@
-const CACHE_NAME = 'kallia-cafe-shell-v3-p24';
+const CACHE_NAME = 'kallia-cafe-shell-v3-p25';
 const SHELL_ASSETS = [
   './',
   './index.html',
