@@ -1814,6 +1814,7 @@
         { id: 'reservations', label: 'الحجوزات', icon: 'calendar' },
         { id: 'events', label: 'المناسبات والعربون', icon: 'sparkles' },
         { id: 'announcements', label: 'الإعلانات الهامة', icon: 'megaphone' },
+        { id: 'polls', label: 'استطلاعات الرأي', icon: 'bar-chart-2' },
         { id: 'wheel', label: 'عجلة الحظ', icon: 'gift' },
         { id: 'gallery', label: 'المعرض', icon: 'image' },
         { id: 'products', label: 'المنتجات', icon: 'coffee' },
@@ -1974,6 +1975,8 @@
             </div>
           </div>
         </div>
+
+${typeof buildCustomerPollsHtml === 'function' ? buildCustomerPollsHtml() : ''}
 
         <!-- Quick Search -->
         <div class="flex gap-2">
@@ -4016,6 +4019,7 @@
     if (!Array.isArray(envObj.wheelSpins)) envObj.wheelSpins = [];
     if (!Array.isArray(envObj.customerAccounts)) envObj.customerAccounts = [];
     if (!Array.isArray(envObj.notificationSubscribers)) envObj.notificationSubscribers = [];
+    if (!Array.isArray(envObj.polls)) envObj.polls = [];
     return envObj;
   }
 
@@ -4505,6 +4509,7 @@
       else if (ui.adminTab === 'private-feedback') renderAdminPrivateFeedback(box);
       else if (ui.adminTab === 'events') renderAdminEvents(box);
       else if (ui.adminTab === 'announcements') renderAdminAnnouncements(box);
+      else if (ui.adminTab === 'polls') renderAdminPolls(box);
       else if (ui.adminTab === 'wheel') renderAdminWheel(box);
       else if (ui.adminTab === 'gallery') renderAdminGallery(box);
       else if (ui.adminTab === 'help') renderAdminHelpAndBackup(box);
@@ -6643,6 +6648,235 @@
       'success'
     );
   });
+
+  // =========================================================================
+  // Admin-Managed Customer Polls (1 vote per account/device, Supabase-synced)
+  // =========================================================================
+  function getPollVoterKey() {
+    const cur = (typeof getCurrentCustomer === 'function') ? getCurrentCustomer() : null;
+    return cur && cur.phone ? 'phone:' + cur.phone : 'dev:' + (state.deviceCustomerKey || 'guest');
+  }
+
+  function hasVotedLocally(pollId) {
+    try {
+      const m = JSON.parse(localStorage.getItem('kallia_poll_votes_v1') || '{}');
+      return !!m[pollId];
+    } catch { return false; }
+  }
+
+  function markVotedLocally(pollId, optId) {
+    try {
+      const m = JSON.parse(localStorage.getItem('kallia_poll_votes_v1') || '{}');
+      m[pollId] = optId;
+      localStorage.setItem('kallia_poll_votes_v1', JSON.stringify(m));
+    } catch {}
+  }
+
+  function buildCustomerPollsHtml() {
+    const d = ensurePhase2Data(db());
+    const activePolls = (d.polls || []).filter(p => p && p.active && Array.isArray(p.options) && p.options.length >= 2);
+    if (!activePolls.length) return '';
+    const vKey = getPollVoterKey();
+    const isAr = (typeof ui !== 'undefined' && ui.lang === 'ar');
+
+    return `
+      <div class="space-y-3" id="customer-polls-section">
+        ${activePolls.map(poll => {
+          const totalVotes = poll.options.reduce((s, o) => s + Number(o.votes || 0), 0);
+          const alreadyVoted = (Array.isArray(poll.voterKeys) && poll.voterKeys.includes(vKey)) || hasVotedLocally(poll.id);
+          const showRes = alreadyVoted && poll.showResultsToCustomers !== false;
+          return `
+            <div class="card p-4 sm:p-5 space-y-3 border border-amber-400/35">
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2 text-xs font-extrabold text-amber-500">
+                  <i data-lucide="bar-chart-2" class="w-4 h-4"></i>
+                  <span>${isAr ? 'استطلاع رأي من الإدارة' : 'Quick Poll'}</span>
+                </div>
+                <span class="text-[11px] text-[var(--ink-muted)] font-bold">${totalVotes} ${isAr ? 'صوت' : 'votes'}</span>
+              </div>
+              <div class="font-extrabold text-sm sm:text-base">${escapeHtml(poll.question || '')}</div>
+              <div class="space-y-2">
+                ${poll.options.map(opt => {
+                  const v = Number(opt.votes || 0);
+                  const pct = totalVotes > 0 ? Math.round((v / totalVotes) * 100) : 0;
+                  if (alreadyVoted) {
+                    return `
+                      <div class="rounded-xl border border-[var(--border)] bg-[var(--surface-soft)] p-2.5 space-y-1.5">
+                        <div class="flex items-center justify-between gap-2 text-xs font-bold">
+                          <span>${escapeHtml(opt.label || '')}</span>
+                          ${showRes ? `<span class="text-amber-500 font-extrabold">${pct}% (${v})</span>` : ''}
+                        </div>
+                        ${showRes ? `<div class="h-2 w-full rounded-full bg-black/15 dark:bg-white/10 overflow-hidden"><div class="h-full rounded-full bg-gradient-to-l from-amber-400 to-amber-600 transition-all duration-500" style="width:${pct}%"></div></div>` : ''}
+                      </div>
+                    `;
+                  }
+                  return `
+                    <button type="button" data-poll-vote="${escapeHtml(poll.id)}" data-opt-id="${escapeHtml(opt.id)}" class="w-full text-right p-3 rounded-xl border border-[var(--border)] bg-[var(--surface-soft)] hover:border-amber-500 hover:bg-amber-500/10 font-bold text-xs sm:text-sm flex items-center justify-between transition">
+                      <span>${escapeHtml(opt.label || '')}</span>
+                      <span class="text-[11px] text-amber-500 font-extrabold">${isAr ? 'صوّت' : 'Vote'}</span>
+                    </button>
+                  `;
+                }).join('')}
+              </div>
+              ${alreadyVoted ? `<div class="text-[11px] text-emerald-500 font-bold">${isAr ? '✓ شكراً! تم تسجيل صوتك بنجاح.' : '✓ Thanks! Your vote has been recorded.'}</div>` : ''}
+            </div>
+          `;
+        }).join('')}
+      </div>
+    `;
+  }
+
+  document.addEventListener('click', (e) => {
+    const btn = e.target && e.target.closest ? e.target.closest('[data-poll-vote]') : null;
+    if (!btn) return;
+    const pollId = btn.getAttribute('data-poll-vote');
+    const optId = btn.getAttribute('data-opt-id');
+    const d = ensurePhase2Data(db());
+    const poll = (d.polls || []).find(p => p && p.id === pollId);
+    if (!poll || !poll.active) return;
+    const vKey = getPollVoterKey();
+    if (!Array.isArray(poll.voterKeys)) poll.voterKeys = [];
+    if (poll.voterKeys.includes(vKey) || hasVotedLocally(poll.id)) {
+      toast(ui.lang === 'ar' ? 'لقد صوّتت في هذا الاستطلاع بالفعل!' : 'You already voted in this poll!', 'error');
+      return;
+    }
+    const opt = (poll.options || []).find(o => o && o.id === optId);
+    if (!opt) return;
+    opt.votes = Number(opt.votes || 0) + 1;
+    poll.voterKeys.push(vKey);
+    markVotedLocally(poll.id, optId);
+    saveState();
+    toast(ui.lang === 'ar' ? 'تم تسجيل صوتك بنجاح — شكراً لمشاركتك!' : 'Vote recorded — thank you!', 'success');
+    render();
+  });
+
+  function renderAdminPolls(box) {
+    const d = ensurePhase2Data(db());
+    const list = (d.polls || []).slice();
+
+    box.innerHTML = `
+      <div class="space-y-4">
+        <div class="card p-4 sm:p-5 space-y-4">
+          <div>
+            <h2 class="text-lg font-extrabold flex items-center gap-2">
+              <i data-lucide="bar-chart-2" class="w-5 h-5 text-amber-500"></i>
+              استطلاعات الرأي والتصويت
+            </h2>
+            <p class="text-xs text-[var(--ink-muted)] mt-0.5">انزل استطلاع رأي للزبائن (مثلاً: صنف جديد أو رأي في خدمة) وتابع النتيجة المباشرة — صوت واحد لكل عميل.</p>
+          </div>
+
+          <form id="poll-create-form" class="space-y-3 bg-[var(--surface-soft)] border border-[var(--border)] rounded-2xl p-4">
+            <div class="text-sm font-extrabold">إنشاء استطلاع رأي جديد</div>
+            <div class="space-y-1">
+              <label class="text-xs font-bold">السؤال *</label>
+              <input id="poll-q" type="text" required maxlength="160" placeholder="مثال: تحبوا ننزل إيه في المنيو الأسبوع الجاي؟" class="input-ui w-full p-2.5 text-sm">
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <input id="poll-opt-1" type="text" required maxlength="80" placeholder="الخيار 1 *" class="input-ui p-2 text-xs">
+              <input id="poll-opt-2" type="text" required maxlength="80" placeholder="الخيار 2 *" class="input-ui p-2 text-xs">
+              <input id="poll-opt-3" type="text" maxlength="80" placeholder="الخيار 3 (اختياري)" class="input-ui p-2 text-xs">
+              <input id="poll-opt-4" type="text" maxlength="80" placeholder="الخيار 4 (اختياري)" class="input-ui p-2 text-xs">
+              <input id="poll-opt-5" type="text" maxlength="80" placeholder="الخيار 5 (اختياري)" class="input-ui p-2 text-xs sm:col-span-2">
+            </div>
+            <div class="flex flex-wrap gap-4 text-xs font-bold">
+              <label class="flex items-center gap-2 cursor-pointer">
+                <input id="poll-active" type="checkbox" checked class="w-4 h-4 accent-emerald-500">
+                نشر فوراً للعملاء
+              </label>
+              <label class="flex items-center gap-2 cursor-pointer">
+                <input id="poll-show-res" type="checkbox" checked class="w-4 h-4 accent-amber-500">
+                إظهار النتيجة للعميل بعد التصويت
+              </label>
+            </div>
+            <button type="submit" class="bg-amber-500 hover:bg-amber-600 text-[#1F1A17] px-5 py-2.5 rounded-xl font-extrabold text-sm">نشر الاستطلاع</button>
+          </form>
+
+          <div class="space-y-3">
+            <div class="text-sm font-extrabold">الاستطلاعات الحالية (${list.length})</div>
+            ${list.length ? list.map(poll => {
+              const total = (poll.options || []).reduce((s, o) => s + Number(o.votes || 0), 0);
+              return `
+                <div class="rounded-2xl border border-[var(--border)] bg-[var(--surface-soft)] p-4 space-y-3">
+                  <div class="flex flex-wrap items-start justify-between gap-2">
+                    <div class="space-y-0.5">
+                      <div class="font-extrabold text-sm">${escapeHtml(poll.question)}</div>
+                      <div class="text-[11px] text-[var(--ink-muted)]">إجمالي الأصوات: <strong>${total}</strong> • الحالة: <strong class="${poll.active ? 'text-emerald-500' : 'text-rose-500'}">${poll.active ? 'نشط' : 'مغلق'}</strong></div>
+                    </div>
+                    <div class="flex flex-wrap gap-1.5">
+                      <button type="button" data-poll-toggle="${escapeHtml(poll.id)}" class="px-2.5 py-1 rounded-lg border border-[var(--border)] bg-[var(--surface)] text-xs font-bold">${poll.active ? 'إغلاق' : 'تفعيل'}</button>
+                      <button type="button" data-poll-reset="${escapeHtml(poll.id)}" class="px-2.5 py-1 rounded-lg border border-amber-500/40 bg-[var(--surface)] text-amber-600 dark:text-amber-300 text-xs font-bold">تصفير</button>
+                      <button type="button" data-poll-del="${escapeHtml(poll.id)}" class="px-2.5 py-1 rounded-lg border border-rose-500/40 bg-[var(--surface)] text-rose-600 text-xs font-bold">حذف</button>
+                    </div>
+                  </div>
+                  <div class="space-y-2">
+                    ${(poll.options || []).map(opt => {
+                      const v = Number(opt.votes || 0);
+                      const pct = total > 0 ? Math.round((v / total) * 100) : 0;
+                      return `
+                        <div class="space-y-1 text-xs">
+                          <div class="flex justify-between font-bold">
+                            <span>${escapeHtml(opt.label)}</span>
+                            <span class="text-amber-500">${pct}% (${v} صوت)</span>
+                          </div>
+                          <div class="h-2 rounded-full bg-black/15 dark:bg-white/10 overflow-hidden">
+                            <div class="h-full rounded-full bg-amber-500" style="width:${pct}%"></div>
+                          </div>
+                        </div>
+                      `;
+                    }).join('')}
+                  </div>
+                </div>
+              `;
+            }).join('') : `<div class="rounded-xl border border-dashed border-[var(--border)] p-6 text-center text-xs text-[var(--ink-muted)]">لا توجد استطلاعات حالياً. أنشئ أول استطلاع من النموذج بالأعلى.</div>`}
+          </div>
+        </div>
+      </div>
+    `;
+
+    document.getElementById('poll-create-form')?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const q = (document.getElementById('poll-q').value || '').trim();
+      const opts = [1,2,3,4,5]
+        .map(n => (document.getElementById('poll-opt-' + n)?.value || '').trim())
+        .filter(Boolean)
+        .map((label, i) => ({ id: 'po-' + Date.now() + '-' + i, label, votes: 0 }));
+      if (!q || opts.length < 2) {
+        toast('اكتب السؤال وخيارين على الأقل.', 'error');
+        return;
+      }
+      d.polls.unshift({
+        id: 'poll-' + Date.now() + '-' + Math.random().toString(36).slice(2, 5),
+        question: q,
+        active: !!document.getElementById('poll-active').checked,
+        showResultsToCustomers: !!document.getElementById('poll-show-res').checked,
+        options: opts,
+        voterKeys: [],
+        createdAt: new Date().toISOString()
+      });
+      saveState();
+      toast('تم نشر استطلاع الرأي بنجاح!', 'success');
+      renderAdminPolls(box);
+    });
+
+    box.querySelectorAll('[data-poll-toggle]').forEach(b => b.addEventListener('click', () => {
+      const p = d.polls.find(x => x.id === b.getAttribute('data-poll-toggle'));
+      if (!p) return;
+      p.active = !p.active; saveState(); renderAdminPolls(box);
+    }));
+    box.querySelectorAll('[data-poll-reset]').forEach(b => b.addEventListener('click', () => {
+      const p = d.polls.find(x => x.id === b.getAttribute('data-poll-reset'));
+      if (!p) return;
+      p.options.forEach(o => { o.votes = 0; });
+      p.voterKeys = [];
+      saveState(); toast('تم تصفير الأصوات', 'success'); renderAdminPolls(box);
+    }));
+    box.querySelectorAll('[data-poll-del]').forEach(b => b.addEventListener('click', () => {
+      const id = b.getAttribute('data-poll-del');
+      d.polls = d.polls.filter(x => x.id !== id);
+      saveState(); toast('تم حذف الاستطلاع', 'success'); renderAdminPolls(box);
+    }));
+    if (window.lucide) window.lucide.createIcons();
+  }
 
   // Global Listeners
   document.getElementById('brand-home-btn').addEventListener('click', () => { ui.role = 'customer'; ui.customerTab = 'home'; render(); });
