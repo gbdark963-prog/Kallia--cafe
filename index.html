@@ -571,6 +571,47 @@
   @media (prefers-reduced-motion: reduce) {
     .sky-star, .sky-moon, .sky-sun, .sky-cloud { animation: none !important; }
   }
+
+  /* ===== Glowing Open/Closed LED Status Lamp (Header) ===== */
+  .status-lamp-wrap {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 10px;
+    font-weight: 800;
+  }
+  .status-lamp {
+    width: 9px;
+    height: 9px;
+    border-radius: 9999px;
+    display: inline-block;
+    flex-shrink: 0;
+  }
+  .status-lamp.lamp-open {
+    background: #22C55E;
+    box-shadow: 0 0 8px #22C55E, 0 0 16px rgba(34, 197, 94, 0.75);
+    animation: lampPulseGreen 1.8s ease-in-out infinite;
+  }
+  .status-lamp.lamp-closed {
+    background: #EF4444;
+    box-shadow: 0 0 8px #EF4444, 0 0 16px rgba(239, 68, 68, 0.75);
+    animation: lampPulseRed 2.1s ease-in-out infinite;
+  }
+  .status-lamp.lamp-unset {
+    background: #F59E0B;
+    box-shadow: 0 0 6px rgba(245, 158, 11, 0.65);
+  }
+  @keyframes lampPulseGreen {
+    0%, 100% { transform: scale(1); opacity: 1; }
+    50% { transform: scale(1.22); opacity: 0.78; }
+  }
+  @keyframes lampPulseRed {
+    0%, 100% { transform: scale(1); opacity: 1; }
+    50% { transform: scale(1.18); opacity: 0.7; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .status-lamp.lamp-open, .status-lamp.lamp-closed { animation: none !important; }
+  }
 </style>
 </head>
 <body class="min-h-screen flex flex-col pb-20 md:pb-6">
@@ -1445,6 +1486,7 @@
       document.getElementById('kallia-ai-fab-label').textContent = isArAi ? 'اسأل كالي' : 'Ask AI';
     }
     if (typeof applySkyTheme === 'function') applySkyTheme();
+    if (typeof updateHeaderOpenLamp === 'function') updateHeaderOpenLamp();
     if (typeof renderTopShowcaseBanner === 'function') renderTopShowcaseBanner();
     if (window.lucide) window.lucide.createIcons();
   }
@@ -1553,6 +1595,7 @@
     if (state.features.loyalty && db().loyaltyConfig.enabled && ui.appliedRewardId) {
       const r = db().rewards.find(x => x.id === ui.appliedRewardId && x.active);
       const pts = getPointsBalance(state.deviceCustomerKey);
+    const pairingHtml = (typeof buildSmartPairingHtml === 'function') ? buildSmartPairingHtml(totals.items) : '';
       if (r && pts >= r.pointsCost && pts >= db().loyaltyConfig.minRedeemPoints) {
         rewardDiscount = Math.min(Math.max(0, subtotal - couponDiscount), Number(r.discountValue || 0));
         validReward = r;
@@ -2999,6 +3042,7 @@
 
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
           <!-- 1. Change Admin Password -->
+          ${pairingHtml}
           <div class="card p-4 space-y-3 text-sm">
             <h3 class="font-bold text-base">تغيير كلمة مرور الإدارة</h3>
             <input id="chg-adm-cur" type="password" placeholder="كلمة المرور الحالية للإدارة" class="input-ui w-full p-2.5" />
@@ -6290,6 +6334,162 @@
       render();
     });
   }
+
+  // =========================================================================
+  // Glowing Header Open/Closed LED Lamp (Live Cairo Time)
+  // =========================================================================
+  function updateHeaderOpenLamp() {
+    const el = document.getElementById('header-open-status');
+    if (!el) return;
+    const st = (typeof getOpenStatus === 'function') ? getOpenStatus() : { known: false, isOpen: false, text: '' };
+    const lampCls = !st.known ? 'lamp-unset' : (st.isOpen ? 'lamp-open' : 'lamp-closed');
+    const txtCls = !st.known ? 'text-amber-300/90' : (st.isOpen ? 'text-emerald-300' : 'text-rose-300');
+    el.innerHTML = `<span class="status-lamp-wrap ${txtCls}"><span class="status-lamp ${lampCls}" aria-hidden="true"></span><span>${escapeHtml(st.text || '')}</span></span>`;
+  }
+  setInterval(updateHeaderOpenLamp, 60000);
+
+  // =========================================================================
+  // Ultra-Smart Non-Intrusive AI Pairing Engine (Co-occurrence + Culinary Harmony)
+  // Never pops up / never blocks — compact dismissible whisper card in Cart
+  // =========================================================================
+  let pairingDismissedSig = '';
+
+  function classifyItemFlavor(item) {
+    const t = normalizeAr((item.nameAr || item.name || '') + ' ' + (item.nameEn || '') + ' ' + (item.descAr || ''));
+    if (/برجر|بيتزا|ساندوتش|توست|بطاطس|مكرون|باستا|فراخ|شاورما|فطار|سلط|burger|pizza|sandwich|fries|pasta|salad/.test(t)) return 'savory';
+    if (/كيك|تشيز|براون|وافل|كريب|دونات|كوكيز|تورته|حلو|حلي|cake|cheese|brown|waffle|crepe|donut|cookie|dessert/.test(t)) return 'sweet';
+    if (/كرواسون|باتيه|معجنات|مخبوز|croissant|bakery|pastry/.test(t)) return 'bakery';
+    if (/ايس|آيس|ice|مثلج|بارد|موهيتو|عصير|سموذي|فرابي|شيك|ليمون|مانجو|فراول|صودا|cola|pepsi|juice|mojito|smooth|frapp|shake/.test(t)) return 'cold_drink';
+    if (/اسبريسو|لاتيه|كابتشينو|امريكانو|موكا|ترك|قهو|نسكافيه|شاي|ماتشا|هوت|espresso|latte|cappuccino|americano|mocha|coffee|tea|matcha/.test(t)) return 'hot_drink';
+    return 'other';
+  }
+
+  function getSmartPairingSuggestions(cartItems) {
+    if (!cartItems || !cartItems.length) return [];
+    const prods = (db().products || []).filter(p => p && p.available !== false);
+    if (!prods.length) return [];
+    const inCartIds = new Set(cartItems.map(i => i.productId));
+    const candidates = prods.filter(p => !inCartIds.has(p.id));
+    if (!candidates.length) return [];
+
+    // 1. Real past-order co-occurrence scoring (learns from actual customer behavior)
+    const coScores = {};
+    const orders = db().orders || [];
+    orders.forEach(o => {
+      const oItems = o && Array.isArray(o.items) ? o.items : [];
+      const oIds = new Set(oItems.map(x => x.productId).filter(Boolean));
+      const overlaps = [...inCartIds].some(cid => oIds.has(cid));
+      if (overlaps) {
+        oIds.forEach(oid => {
+          if (!inCartIds.has(oid)) coScores[oid] = (coScores[oid] || 0) + 1;
+        });
+      }
+    });
+
+    // 2. Determine cart flavor profile
+    const cartFlavors = new Set(cartItems.map(ci => {
+      const p = prods.find(x => x.id === ci.productId) || ci;
+      return classifyItemFlavor(p);
+    }));
+
+    // 3. Score each candidate
+    const isAr = (typeof ui !== 'undefined' && ui.lang === 'ar');
+    const scored = candidates.map(p => {
+      const f = classifyItemFlavor(p);
+      let score = (coScores[p.id] || 0) * 15; // Real orders heavily prioritized
+      let reason = coScores[p.id] > 0
+        ? (isAr ? 'الزبائن يطلبونه مع طلبك كثيراً' : 'Frequently ordered together')
+        : '';
+
+      if (cartFlavors.has('savory') && (f === 'cold_drink' || f === 'hot_drink')) {
+        score += 12;
+        if (!reason) reason = isAr ? 'مشروب مثالي مع وجبتك' : 'Ideal drink with your meal';
+      }
+      if (cartFlavors.has('hot_drink') && (f === 'sweet' || f === 'bakery')) {
+        score += 12;
+        if (!reason) reason = isAr ? 'توافق رائع مع قهوتك' : 'Pairs great with coffee';
+      }
+      if (cartFlavors.has('sweet') && (f === 'hot_drink' || f === 'cold_drink')) {
+        score += 11;
+        if (!reason) reason = isAr ? 'يوازن حلاوة اختيارك' : 'Balances the sweetness';
+      }
+      if (cartFlavors.has('cold_drink') && (f === 'bakery' || f === 'sweet' || f === 'savory')) {
+        score += 10;
+        if (!reason) reason = isAr ? 'إضافة خفيفة لذيذة معاه' : 'Tasty companion item';
+      }
+      if (cartFlavors.has('bakery') && (f === 'hot_drink' || f === 'cold_drink')) {
+        score += 11;
+        if (!reason) reason = isAr ? 'أنسب مشروب مع المخبوزات' : 'Best drink for bakery';
+      }
+      if (p.popular) score += 4;
+      if (!reason) reason = isAr ? 'اختيار مميز من المنيو' : 'Popular menu pick';
+      return { p, score, reason };
+    });
+
+    return scored.filter(x => x.score > 0).sort((a, b) => b.score - a.score).slice(0, 2);
+  }
+
+  function buildSmartPairingHtml(cartItems) {
+    const sig = (cartItems || []).map(i => i.productId).sort().join('|');
+    if (!sig || pairingDismissedSig === sig) return '';
+    const picks = getSmartPairingSuggestions(cartItems);
+    if (!picks.length) return '';
+    const isAr = (typeof ui !== 'undefined' && ui.lang === 'ar');
+    return `
+      <div class="card p-3.5 border border-amber-400/35 space-y-2.5" id="smart-pairing-box">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-1.5 text-xs font-extrabold text-amber-500">
+            <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+            <span>${isAr ? 'اقتراح ذكي يناسب طلبك (اختياري)' : 'Smart pairing for your order (optional)'}</span>
+          </div>
+          <button type="button" id="smart-pairing-dismiss" class="text-[11px] px-2 py-0.5 rounded-lg opacity-70 hover:opacity-100" title="${isAr ? 'إخفاء' : 'Dismiss'}">✕</button>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          ${picks.map(({ p, reason }) => {
+            const nm = isAr ? (p.nameAr || p.nameEn || p.name) : (p.nameEn || p.nameAr || p.name);
+            const vis = p.image
+              ? `<img src="${escapeHtml(p.image)}" alt="" class="w-10 h-10 rounded-xl object-cover shrink-0">`
+              : `<div class="w-10 h-10 rounded-xl bg-[var(--surface-soft)] border border-[var(--border)] flex items-center justify-center text-lg shrink-0">${smartProductVisual(nm)}</div>`;
+            return `
+              <div class="flex items-center gap-2.5 p-2 rounded-xl bg-[var(--surface-soft)] border border-[var(--border)]">
+                ${vis}
+                <div class="min-w-0 flex-1">
+                  <div class="text-xs font-extrabold truncate">${escapeHtml(nm)}</div>
+                  <div class="text-[10px] text-[var(--ink-muted)] truncate">${escapeHtml(reason)}</div>
+                  <div class="text-[11px] font-bold text-amber-500">${money(p.price)}</div>
+                </div>
+                <button type="button" data-pair-add="${escapeHtml(p.id)}" class="px-2.5 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-[#1F1A17] text-[11px] font-extrabold shrink-0">+ ${isAr ? 'أضف' : 'Add'}</button>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      </div>
+    `;
+  }
+
+  document.addEventListener('click', (e) => {
+    const t = e.target;
+    if (!t || !t.closest) return;
+    if (t.closest('#smart-pairing-dismiss')) {
+      pairingDismissedSig = (state.cart || []).map(i => i.productId).sort().join('|');
+      const box = document.getElementById('smart-pairing-box');
+      if (box) box.remove();
+      return;
+    }
+    const addBtn = t.closest('[data-pair-add]');
+    if (addBtn) {
+      const pid = addBtn.getAttribute('data-pair-add');
+      const p = (db().products || []).find(x => x.id === pid);
+      if (!p || p.available === false) return;
+      const key = `${p.id}||`;
+      const ex = state.cart.find(c => c.key === key);
+      if (ex) ex.qty += 1;
+      else state.cart.push({ key, productId: p.id, qty: 1, sizeName: '', sizeExtra: 0, addonNames: [], addonExtra: 0 });
+      saveState();
+      toast(ui.lang === 'ar' ? `تمت إضافة ${p.nameAr || p.name} للسلة!` : `Added ${p.nameEn || p.nameAr} to cart!`, 'success');
+      render();
+    }
+  });
 
   // Global Listeners
   document.getElementById('brand-home-btn').addEventListener('click', () => { ui.role = 'customer'; ui.customerTab = 'home'; render(); });
