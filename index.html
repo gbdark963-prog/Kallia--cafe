@@ -699,6 +699,12 @@
           <i data-lucide="moon" class="w-4 h-4"></i>
         </button>
 
+        <!-- Customer Notification Opt-In Toggle -->
+        <button id="notif-optin-btn" type="button" class="px-2 py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/50 text-amber-200 text-[10px] font-extrabold whitespace-nowrap flex items-center gap-1 transition" title="تفعيل إشعارات العروض والإعلانات">
+          <span id="notif-optin-dot" class="w-1.5 h-1.5 rounded-full bg-amber-300"></span>
+          <span id="notif-optin-lbl">فعّل الإشعارات</span>
+        </button>
+
         <!-- Notifications -->
         <button id="notif-btn" type="button" class="relative p-1.5 rounded-lg bg-white/10 hover:bg-white/20">
           <i data-lucide="bell" class="w-4 h-4"></i>
@@ -1487,6 +1493,8 @@
     }
     if (typeof applySkyTheme === 'function') applySkyTheme();
     if (typeof updateHeaderOpenLamp === 'function') updateHeaderOpenLamp();
+    if (typeof updateNotifOptInBtn === 'function') updateNotifOptInBtn();
+    if (typeof checkAndDeliverNewAlerts === 'function') checkAndDeliverNewAlerts();
     if (typeof renderTopShowcaseBanner === 'function') renderTopShowcaseBanner();
     if (window.lucide) window.lucide.createIcons();
   }
@@ -4007,6 +4015,7 @@
     if (!Array.isArray(envObj.wheelConfig.prizes)) envObj.wheelConfig.prizes = [];
     if (!Array.isArray(envObj.wheelSpins)) envObj.wheelSpins = [];
     if (!Array.isArray(envObj.customerAccounts)) envObj.customerAccounts = [];
+    if (!Array.isArray(envObj.notificationSubscribers)) envObj.notificationSubscribers = [];
     return envObj;
   }
 
@@ -4573,6 +4582,31 @@
               ${editing ? `<button type="button" id="ann-cancel-edit" class="px-4 py-2.5 rounded-xl border border-[var(--border)] text-sm font-bold">إلغاء</button>` : ''}
             </div>
           </form>
+
+          <div class="rounded-2xl bg-[var(--surface-soft)] border border-[var(--border)] p-3.5 space-y-2">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="text-xs font-extrabold">المشتركون في إشعارات العروض والإعلانات (${(d.notificationSubscribers || []).length})</div>
+              <span class="text-[10px] text-[var(--ink-muted)]">إرسال واتساب بضغطة واحدة (بدون تكلفة API)</span>
+            </div>
+            ${(d.notificationSubscribers || []).length ? `
+              <div class="space-y-1.5 max-h-40 overflow-y-auto">
+                ${(d.notificationSubscribers || []).map(sub => {
+                  const cleanPh = String(sub.phone || '').replace(/[^0-9]/g, '');
+                  const latestAnn = list.find(x => x.active);
+                  const msgText = latestAnn
+                    ? `إعلان هام من KALLI RESTAURANT & Cafe:\n${latestAnn.title}${latestAnn.body ? '\n' + latestAnn.body : ''}\n${getCleanSiteUrl()}`
+                    : `عروض وإعلانات جديدة من KALLI RESTAURANT & Cafe:\n${getCleanSiteUrl()}`;
+                  const waHref = cleanPh ? `https://wa.me/${cleanPh.startsWith('0') ? '20' + cleanPh.slice(1) : cleanPh}?text=${encodeURIComponent(msgText)}` : '';
+                  return `
+                    <div class="flex flex-wrap items-center justify-between gap-2 text-xs p-2 rounded-xl bg-[var(--surface)] border border-[var(--border)]">
+                      <span><strong>${escapeHtml(sub.name || 'عميل')}</strong> ${cleanPh ? `• <span dir="ltr" class="font-mono">${escapeHtml(cleanPh)}</span>` : '• (مشترك متصفح)'}</span>
+                      ${waHref ? `<a href="${waHref}" target="_blank" rel="noopener" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-extrabold">إرسال واتساب</a>` : `<span class="text-[10px] text-[var(--ink-muted)]">إشعار متصفح فقط</span>`}
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            ` : `<div class="text-[11px] text-[var(--ink-muted)]">لم يفعّل أي عميل الإشعارات بعد.</div>`}
+          </div>
 
           <div class="space-y-3">
             <div class="text-sm font-extrabold">الإعلانات المحفوظة (${list.length})</div>
@@ -6489,6 +6523,125 @@
       toast(ui.lang === 'ar' ? `تمت إضافة ${p.nameAr || p.name} للسلة!` : `Added ${p.nameEn || p.nameAr} to cart!`, 'success');
       render();
     }
+  });
+
+  // =========================================================================
+  // Customer Notification Opt-In (Browser Notifications + WhatsApp Subscriber Sync)
+  // =========================================================================
+  const NOTIF_OPTIN_KEY = 'kallia_notif_optin_v1';
+  const NOTIF_SEEN_KEY = 'kallia_notif_seen_ids_v1';
+
+  function isNotifOptedIn() {
+    try { return localStorage.getItem(NOTIF_OPTIN_KEY) === '1'; } catch { return false; }
+  }
+
+  function updateNotifOptInBtn() {
+    const btn = document.getElementById('notif-optin-btn');
+    const lbl = document.getElementById('notif-optin-lbl');
+    const dot = document.getElementById('notif-optin-dot');
+    if (!btn || !lbl || !dot) return;
+    const isAr = (typeof ui !== 'undefined' && ui.lang === 'ar');
+    const on = isNotifOptedIn();
+    if (on) {
+      btn.className = 'px-2 py-1.5 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/50 text-emerald-200 text-[10px] font-extrabold whitespace-nowrap flex items-center gap-1 transition';
+      dot.className = 'w-1.5 h-1.5 rounded-full bg-emerald-400';
+      lbl.textContent = isAr ? 'مفعّلة ✓' : 'Alerts ON';
+    } else {
+      btn.className = 'px-2 py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/50 text-amber-200 text-[10px] font-extrabold whitespace-nowrap flex items-center gap-1 transition';
+      dot.className = 'w-1.5 h-1.5 rounded-full bg-amber-300';
+      lbl.textContent = isAr ? 'فعّل الإشعارات' : 'Enable Alerts';
+    }
+  }
+
+  function fireBrowserNotification(title, body) {
+    try {
+      if (!('Notification' in window) || Notification.permission !== 'granted') return;
+      if (navigator.serviceWorker && navigator.serviceWorker.ready) {
+        navigator.serviceWorker.ready.then(reg => {
+          reg.showNotification(title, { body, icon: './icon-192.png', badge: './icon-192.png' });
+        }).catch(() => { try { new Notification(title, { body }); } catch {} });
+      } else {
+        new Notification(title, { body });
+      }
+    } catch {}
+  }
+
+  function checkAndDeliverNewAlerts() {
+    if (!isNotifOptedIn()) return;
+    let seen = [];
+    try { seen = JSON.parse(localStorage.getItem(NOTIF_SEEN_KEY) || '[]'); } catch { seen = []; }
+    if (!Array.isArray(seen)) seen = [];
+    const seenSet = new Set(seen);
+
+    const d = ensurePhase2Data(db());
+    const activeAnns = (d.announcements || []).filter(a => a && a.active);
+    const activeCpns = (db().coupons || []).filter(c => c && c.active);
+    let changed = false;
+
+    activeAnns.forEach(a => {
+      const aid = 'ann:' + a.id;
+      if (!seenSet.has(aid)) {
+        seenSet.add(aid); changed = true;
+        fireBrowserNotification('إعلان هام — KALLI RESTAURANT & Cafe', a.title + (a.body ? ' — ' + a.body : ''));
+        state.notifications.unshift({ id: uid('N'), title: 'إعلان هام', message: a.title, read: false, customerKey: state.deviceCustomerKey, createdAt: new Date().toISOString() });
+      }
+    });
+    activeCpns.forEach(c => {
+      const cid = 'cpn:' + (c.id || c.code);
+      if (!seenSet.has(cid)) {
+        seenSet.add(cid); changed = true;
+        const val = c.type === 'percent' ? `${c.value}%` : `${c.value} ج.م`;
+        fireBrowserNotification('عرض جديد — KALLI RESTAURANT & Cafe', `كود خصم ${c.code} بقيمة ${val}`);
+        state.notifications.unshift({ id: uid('N'), title: 'عرض/كوبون جديد', message: `كود ${c.code} (${val})`, read: false, customerKey: state.deviceCustomerKey, createdAt: new Date().toISOString() });
+      }
+    });
+
+    if (changed) {
+      try { localStorage.setItem(NOTIF_SEEN_KEY, JSON.stringify([...seenSet].slice(-100))); } catch {}
+      if (typeof updateNotifBadge === 'function') updateNotifBadge();
+    }
+  }
+
+  document.addEventListener('click', async (e) => {
+    if (!e.target || !e.target.closest || !e.target.closest('#notif-optin-btn')) return;
+    const isAr = (typeof ui !== 'undefined' && ui.lang === 'ar');
+    if (isNotifOptedIn()) {
+      try { localStorage.removeItem(NOTIF_OPTIN_KEY); } catch {}
+      updateNotifOptInBtn();
+      toast(isAr ? 'تم إيقاف الإشعارات.' : 'Alerts paused.', 'success');
+      return;
+    }
+    let perm = 'default';
+    if ('Notification' in window) {
+      try { perm = await Notification.requestPermission(); } catch {}
+    }
+    try { localStorage.setItem(NOTIF_OPTIN_KEY, '1'); } catch {}
+    // Register customer into admin subscriber list (linked to signed-in account if available!)
+    const cur = (typeof getCurrentCustomer === 'function') ? getCurrentCustomer() : null;
+    const d = ensurePhase2Data(db());
+    const subKey = cur && cur.phone ? 'phone:' + cur.phone : 'dev:' + (state.deviceCustomerKey || 'guest');
+    const exIdx = d.notificationSubscribers.findIndex(x => x && x.subKey === subKey);
+    const subObj = {
+      subKey,
+      name: cur ? cur.name : (isAr ? 'عميل' : 'Customer'),
+      phone: cur ? cur.phone : '',
+      browserPerm: perm,
+      optedInAt: new Date().toISOString()
+    };
+    if (exIdx >= 0) d.notificationSubscribers[exIdx] = subObj;
+    else d.notificationSubscribers.unshift(subObj);
+    saveState();
+
+    updateNotifOptInBtn();
+    if (perm === 'granted') {
+      fireBrowserNotification('KALLI RESTAURANT & Cafe', isAr ? 'تم تفعيل الإشعارات بنجاح! ستصلك أحدث العروض والإعلانات.' : 'Alerts enabled! You will receive new offers.');
+    }
+    toast(
+      cur && cur.phone
+        ? (isAr ? 'تم تفعيل الإشعارات وربط رقمك لإشعارات واتساب!' : 'Alerts enabled and linked to your number!')
+        : (isAr ? 'تم تفعيل الإشعارات! سجّل دخولك برقم موبايلك لتصلك تنبيهات واتساب أيضاً.' : 'Alerts enabled! Sign in with phone for WhatsApp updates too.'),
+      'success'
+    );
   });
 
   // Global Listeners
