@@ -336,7 +336,7 @@
     border-radius: 16px;
     background: rgba(20,14,10,0.68);
     border: 1px solid rgba(251,191,36,0.38);
-    backdrop-filter: blur(6px);
+    
     color: #FEF3C7;
     white-space: nowrap;
     box-shadow: 0 4px 16px rgba(0,0,0,0.28);
@@ -412,7 +412,7 @@
 
   /* ===== FULL-SITE Automatic Cairo Day/Night Theme (Starry Midnight Blue / Bright Daylight) ===== */
   body.sky-night, html.dark body.sky-night {
-    background: radial-gradient(ellipse at 88% 0%, #1B3B78 0%, #0D1E45 38%, #071029 72%, #040918 100%) fixed !important;
+    background: radial-gradient(ellipse at 88% 0%, #1B3B78 0%, #0D1E45 38%, #071029 72%, #040918 100%) !important;
     color: #EEF4FF !important;
     --bg: #071029;
     --header-bg: rgba(6, 15, 38, 0.94);
@@ -434,7 +434,7 @@
   body.sky-night .card {
     background: rgba(14, 29, 64, 0.9) !important;
     border-color: rgba(147, 197, 253, 0.24) !important;
-    backdrop-filter: blur(8px);
+    
   }
   body.sky-night .soft-box {
     background: rgba(20, 39, 82, 0.85) !important;
@@ -458,7 +458,7 @@
   }
 
   body.sky-day {
-    background: linear-gradient(180deg, #CFEBFF 0%, #EAF6FF 38%, #FFFDF7 100%) fixed !important;
+    background: linear-gradient(180deg, #CFEBFF 0%, #EAF6FF 38%, #FFFDF7 100%) !important;
     color: #162B40 !important;
     --bg: #EAF6FF;
     --header-bg: rgba(13, 76, 130, 0.95);
@@ -561,7 +561,7 @@
     position: absolute;
     border-radius: 9999px;
     background: rgba(255, 255, 255, 0.34);
-    filter: blur(2px);
+    
     animation: cloudDrift 18s linear infinite;
   }
   @keyframes skyTwinkle { 0%,100% { opacity: 0.25; transform: scale(0.8); } 50% { opacity: 1; transform: scale(1.3); } }
@@ -805,7 +805,7 @@
     width: 66px;
     height: 62px;
     border-radius: 50%;
-    filter: blur(1px);
+    
     animation: waterShimmer 3.2s ease-in-out infinite;
   }
   body.sky-day .hero-water-reflect {
@@ -871,13 +871,74 @@
     #hero-book-btn {
       background: rgba(15, 23, 42, 0.55) !important;
       border-color: rgba(255, 255, 255, 0.55) !important;
-      backdrop-filter: blur(6px);
+      
     }
     #fab-reserve-btn {
       bottom: 74px !important;
       left: 12px !important;
       padding: 0.55rem 0.75rem !important;
       font-size: 11px !important;
+    }
+  }
+
+
+  /* === Ultra-Fast 60fps Mobile Performance Layer (v3-p22) === */
+  #global-sky-layer {
+    contain: strict;
+    will-change: auto;
+  }
+  body.sky-night #global-sky-layer {
+    background-image:
+      radial-gradient(1.5px 1.5px at 12% 18%, rgba(255,255,255,0.65), transparent),
+      radial-gradient(1.5px 1.5px at 28% 42%, rgba(186,230,253,0.55), transparent),
+      radial-gradient(2px 2px at 46% 12%, rgba(255,255,255,0.7), transparent),
+      radial-gradient(1.5px 1.5px at 68% 28%, rgba(255,255,255,0.5), transparent),
+      radial-gradient(2px 2px at 84% 16%, rgba(186,230,253,0.65), transparent),
+      radial-gradient(1.5px 1.5px at 78% 58%, rgba(255,255,255,0.45), transparent),
+      radial-gradient(1.5px 1.5px at 22% 72%, rgba(255,255,255,0.4), transparent),
+      radial-gradient(1.5px 1.5px at 54% 82%, rgba(186,230,253,0.4), transparent);
+  }
+  body.sky-day #global-sky-layer {
+    background-image: none;
+  }
+  .hero-sea-wave {
+    will-change: transform;
+    transform: translate3d(0, 0, 0);
+    animation: seaWaveDrift 10s ease-in-out infinite alternate;
+  }
+  .hero-sea-wave.wave-2 {
+    animation: none !important;
+  }
+  .ktb-track {
+    will-change: transform;
+    transform: translate3d(0, 0, 0);
+  }
+  .ktb-shimmer,
+  .hero-sea-sun,
+  .hero-water-reflect,
+  .sky-cloud {
+    animation: none !important;
+  }
+  .card, .quick-action-tile, .soft-box {
+    contain: layout style;
+  }
+  button, a {
+    touch-action: manipulation;
+  }
+  html {
+    scroll-behavior: auto !important;
+  }
+  @media (max-width: 639px) {
+    .status-lamp.lamp-open,
+    .status-lamp.lamp-closed {
+      animation: none !important;
+    }
+    .sky-star {
+      animation: none !important;
+      opacity: 0.78 !important;
+    }
+    * {
+      -webkit-tap-highlight-color: transparent;
     }
   }
 
@@ -6023,17 +6084,16 @@ ${typeof buildCustomerTopSignaturesHtml === 'function' ? buildCustomerTopSignatu
     if (typeof ui !== 'undefined') ui.dark = night;
 
     const gLayer = document.getElementById('global-sky-layer');
-    if (gLayer) {
-      gLayer.innerHTML = night
-        ? buildStarsHtml(48)
-        : `<div class="sky-cloud" style="top:125px;left:6%;width:140px;height:36px;opacity:0.45;"></div><div class="sky-cloud" style="top:250px;right:8%;width:170px;height:42px;opacity:0.35;animation-delay:-6s;"></div>`;
+    if (gLayer && window.__lastGlobalSkyNight !== night) {
+      window.__lastGlobalSkyNight = night;
+      gLayer.innerHTML = '';
     }
 
     function buildHeroSeaDecorHtml(night) {
     const waveColor1 = night ? 'rgba(14, 116, 184, 0.28)' : 'rgba(255, 255, 255, 0.28)';
     const waveColor2 = night ? 'rgba(56, 189, 248, 0.16)' : 'rgba(186, 230, 253, 0.34)';
     const skyObjects = night
-      ? buildStarsHtml(38) + `<div class="hero-sea-moon"></div>`
+      ? buildStarsHtml(14) + `<div class="hero-sea-moon"></div>`
       : `<div class="hero-sea-sun"></div><div class="sky-cloud" style="top:18px;left:8%;width:104px;height:28px;opacity:0.85;"></div><div class="sky-cloud" style="top:54px;left:34%;width:128px;height:32px;opacity:0.7;animation-delay:-7s;"></div>`;
     return `${skyObjects}
       <div class="hero-sea-horizon">
@@ -6047,7 +6107,8 @@ ${typeof buildCustomerTopSignaturesHtml === 'function' ? buildCustomerTopSignatu
       </div>`;
   }
   const hDecor = document.getElementById('hero-sky-decor');
-    if (hDecor) {
+    if (hDecor && (hDecor.dataset.skyNight !== String(night) || !hDecor.firstChild)) {
+      hDecor.dataset.skyNight = String(night);
       hDecor.innerHTML = buildHeroSeaDecorHtml(night);
     }
   }
